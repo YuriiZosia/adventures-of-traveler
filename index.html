@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚔️ Пригоди Мандрівника</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0d0d1a;
+  color: #eee;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 6px;
+}
+#game {
+  width: 100%;
+  max-width: 500px;
+  background: #16213e;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 12px);
+  max-height: calc(100vh - 12px);
+}
+#hud { display: flex; gap: 4px; padding: 6px; background: #0f3460; font-size: 12px; flex-wrap: wrap; }
+.stat { background: #1a1a2e; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+#main { flex: 1; overflow-y: auto; padding: 12px; }
+h2 { margin: 0 0 8px 0; font-size: 18px; }
+h3 { margin: 12px 0 6px 0; font-size: 14px; color: #b0b0d0; }
+.btn {
+  background: #e94560; color: white; border: none; padding: 10px 14px;
+  border-radius: 8px; font-size: 14px; cursor: pointer; margin: 3px;
+  font-family: inherit; font-weight: 500;
+}
+.btn:active { opacity: 0.75; transform: scale(0.98); }
+.btn:disabled { background: #444; cursor: default; opacity: 0.5; }
+.btn.sec { background: #533483; }
+.btn.grn { background: #2e7d32; }
+.btn.blu { background: #1565c0; }
+.btn.warn { background: #b8860b; }
+.btn.small { padding: 6px 10px; font-size: 12px; }
+.bar { background: #333; height: 18px; border-radius: 9px; overflow: hidden; position: relative; margin: 4px 0; }
+.bar-fill { height: 100%; transition: width 0.3s; }
+.hp-fill { background: linear-gradient(90deg,#e94560,#ff6b6b); }
+.xp-fill { background: linear-gradient(90deg,#f9a825,#ffd54f); }
+.bar-text { position: absolute; width: 100%; text-align: center; font-size: 11px; line-height: 18px; top: 0; font-weight: bold; text-shadow: 0 1px 2px #000; }
+.log { background: #0a0a15; border-radius: 8px; padding: 8px; font-size: 12px; height: 110px; overflow-y: auto; margin: 8px 0; }
+.log div { margin: 2px 0; }
+.enemy { text-align: center; font-size: 64px; margin: 4px 0; }
+.card { background: #0f3460; padding: 10px; border-radius: 8px; margin: 6px 0; font-size: 13px; }
+.card-title { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+.item {
+  background: #1a1a2e; padding: 8px 10px; border-radius: 6px; margin: 4px 0;
+  display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+}
+.item .info { flex: 1; }
+.item .price { color: #f9a825; margin: 0 8px; font-weight: bold; }
+.small-text { font-size: 11px; color: #888; }
+.center { text-align: center; }
+.win { color: #ffd54f; font-weight: bold; }
+.danger { color: #ff6b6b; }
+.good { color: #69f0ae; }
+
+/* Навігація */
+.loc-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.region-badge {
+  background: #533483; padding: 3px 8px; border-radius: 10px;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.back-btn {
+  width: 100%; margin-top: 8px;
+  text-align: left;
+}
+.travel-card {
+  background: #0f3460;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 6px 0;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-left: 3px solid transparent;
+}
+.travel-card:hover { background: #1a4a80; }
+.travel-card:active { transform: scale(0.98); }
+.travel-card.shop { border-left-color: #69f0ae; }
+.travel-card.wild { border-left-color: #e94560; }
+.travel-row { display: flex; align-items: center; gap: 10px; }
+.travel-icon { font-size: 22px; }
+.travel-body { flex: 1; min-width: 0; }
+.travel-name { font-weight: bold; font-size: 14px; }
+.travel-meta { font-size: 11px; color: #a0a0c0; margin-top: 2px; }
+.travel-arrow { font-size: 18px; opacity: 0.7; }
+
+/* Карта */
+.map-container { background: #0a0a15; border-radius: 8px; overflow: hidden; margin: 8px 0; }
+.map-container svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; gap: 12px; font-size: 11px; flex-wrap: wrap; margin: 4px 0; }
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud"></header>
+  <main id="main"></main>
+</div>
+<script>
+'use strict';
+
+// ============================================================
+// ДАНІ
+// ============================================================
+
+const WEAPONS = {
+  pipe:     { name: 'Труба',         emoji: '🔧', atk: 4,  price: 25,   tier: 1 },
+  knife:    { name: 'Ніж',           emoji: '🔪', atk: 6,  price: 45,   tier: 1 },
+  club:     { name: 'Дубинка',       emoji: '🏏', atk: 9,  price: 90,   tier: 2 },
+  machete:  { name: 'Мачете',        emoji: '🗡️', atk: 14, price: 180,  tier: 2 },
+  sword:    { name: 'Меч',           emoji: '⚔️', atk: 20, price: 380,  tier: 3 },
+  crossbow: { name: 'Арбалет',       emoji: '🏹', atk: 27, price: 700,  tier: 3 },
+  pistol:   { name: 'Пістолет',      emoji: '🔫', atk: 36, price: 1300, tier: 3 },
+  rifle:    { name: 'Автомат',       emoji: '💥', atk: 48, price: 2400, tier: 4 },
+  flame:    { name: 'Вогняний меч',  emoji: '🔥', atk: 65, price: 5000, tier: 5 },
+};
+
+const ARMORS = {
+  head1:  { slot: 'head',  name: 'Шкіряна шапка',      emoji: '🧢', def: 1, price: 40,   tier: 1 },
+  head2:  { slot: 'head',  name: 'Залізний шолом',     emoji: '⛑️', def: 3, price: 160,  tier: 2 },
+  head3:  { slot: 'head',  name: 'Лицарський шолом',   emoji: '🪖', def: 6, price: 500,  tier: 3 },
+  head4:  { slot: 'head',  name: 'Шолом титана',       emoji: '👑', def: 10, price: 1800, tier: 4 },
+  torso1: { slot: 'torso', name: 'Шкіряна куртка',     emoji: '🧥', def: 2, price: 60,   tier: 1 },
+  torso2: { slot: 'torso', name: 'Кольчуга',           emoji: '🥼', def: 5, price: 240,  tier: 2 },
+  torso3: { slot: 'torso', name: 'Сталеві лати',       emoji: '🦺', def: 10, price: 800, tier: 3 },
+  torso4: { slot: 'torso', name: 'Броня титана',       emoji: '🛡️', def: 16, price: 2800, tier: 4 },
+  pants1: { slot: 'pants', name: 'Шкіряні штани',      emoji: '👖', def: 1, price: 40,   tier: 1 },
+  pants2: { slot: 'pants', name: 'Кольчужні штани',    emoji: '👖', def: 4, price: 200,  tier: 2 },
+  pants3: { slot: 'pants', name: 'Сталеві наголінники',emoji: '👖', def: 8, price: 700,  tier: 3 },
+  pants4: { slot: 'pants', name: 'Штани титана',       emoji: '👖', def: 13, price: 2500, tier: 4 },
+  boots1: { slot: 'boots', name: 'Шкіряні чоботи',     emoji: '🥾', def: 1, price: 30,   tier: 1 },
+  boots2: { slot: 'boots', name: 'Залізні чоботи',     emoji: '🥾', def: 3, price: 160,  tier: 2 },
+  boots3: { slot: 'boots', name: 'Лицарські чоботи',   emoji: '🥾', def: 5, price: 550,  tier: 3 },
+  boots4: { slot: 'boots', name: 'Чоботи титана',      emoji: '🥾', def: 8, price: 2000, tier: 4 },
+};
+
+const HEALS = {
+  small:  { name: 'Мала есенція',    emoji: '🧪', heal: 30,  price: 15,  tier: 1 },
+  medium: { name: 'Середня есенція', emoji: '⚗️', heal: 80,  price: 45,  tier: 2 },
+  large:  { name: 'Велика есенція',  emoji: '🧴', heal: 200, price: 130, tier: 3 },
+  mega:   { name: 'Еліксир життя',   emoji: '🍷', heal: 500, price: 400, tier: 4 },
+};
+
+const ENEMIES = {
+  rat:          { name: 'Щур',              emoji: '🐀', hp: 15,   atk: 4,   def: 0,  xp: 5,   gold: [3, 8] },
+  bat:          { name: 'Кажан',            emoji: '🦇', hp: 20,   atk: 5,   def: 0,  xp: 7,   gold: [5, 10] },
+  snake:        { name: 'Змія',             emoji: '🐍', hp: 30,   atk: 8,   def: 1,  xp: 10,  gold: [8, 15] },
+  dog:          { name: 'Дикий пес',        emoji: '🐕', hp: 45,   atk: 10,  def: 1,  xp: 15,  gold: [12, 20] },
+  spider:       { name: 'Павук',            emoji: '🕷️', hp: 55,   atk: 12,  def: 2,  xp: 20,  gold: [15, 25] },
+  goblin:       { name: 'Гоблін',           emoji: '👺', hp: 80,   atk: 14,  def: 2,  xp: 28,  gold: [20, 35] },
+  scorpion:     { name: 'Скорпіон',         emoji: '🦂', hp: 90,   atk: 16,  def: 3,  xp: 35,  gold: [25, 45] },
+  zombie:       { name: 'Зомбі',            emoji: '🧟', hp: 120,  atk: 18,  def: 3,  xp: 45,  gold: [30, 50] },
+  skeleton:     { name: 'Скелет',           emoji: '💀', hp: 140,  atk: 22,  def: 4,  xp: 55,  gold: [35, 60] },
+  bandit:       { name: 'Бандит',           emoji: '🥷', hp: 130,  atk: 20,  def: 3,  xp: 50,  gold: [40, 70] },
+  wolf:         { name: 'Вовк',             emoji: '🐺', hp: 150,  atk: 24,  def: 4,  xp: 65,  gold: [50, 80] },
+  ghost:        { name: 'Привид',           emoji: '👻', hp: 170,  atk: 26,  def: 5,  xp: 80,  gold: [60, 95] },
+  orc:          { name: 'Орк',              emoji: '👹', hp: 220,  atk: 32,  def: 7,  xp: 100, gold: [80, 130] },
+  shark:        { name: 'Акула-мутант',     emoji: '🦈', hp: 280,  atk: 38,  def: 8,  xp: 130, gold: [100, 160] },
+  bandit_leader:{ name: 'Ватажок бандитів', emoji: '🤠', hp: 300,  atk: 42,  def: 9,  xp: 160, gold: [150, 220] },
+  troll:        { name: 'Троль',            emoji: '🧌', hp: 400,  atk: 50,  def: 12, xp: 200, gold: [200, 300] },
+  ogre:         { name: 'Огр',              emoji: '👾', hp: 500,  atk: 60,  def: 15, xp: 260, gold: [280, 400] },
+  alien:        { name: 'Чужий',            emoji: '👽', hp: 650,  atk: 70,  def: 17, xp: 340, gold: [400, 550] },
+  demon:        { name: 'Демон',            emoji: '😈', hp: 800,  atk: 85,  def: 20, xp: 450, gold: [500, 700] },
+  dragon:       { name: 'Дракон',           emoji: '🐉', hp: 1200, atk: 110, def: 28, xp: 700, gold: [800, 1200] },
+};
+
+const LOCATIONS = {
+  village_start:    { name: 'Стартове село',    emoji: '🏘️', type: 'settlement', shopTier: 1, links: ['wheat_field', 'forest_edge'], desc: 'Тихе село на краю світу. Є крамниця.' },
+  wheat_field:      { name: 'Пшеничне поле',    emoji: '🌾', type: 'wild', enemies: ['rat', 'bat'], links: ['village_start', 'forest_edge', 'small_cave'], desc: 'Золоті хвилі пшениці... але щось шарудить.' },
+  forest_edge:      { name: 'Узлісся',          emoji: '🌲', type: 'wild', enemies: ['rat', 'bat', 'snake'], links: ['village_start', 'wheat_field', 'small_cave', 'dark_forest'], desc: 'Початок великого лісу.' },
+  small_cave:       { name: 'Мала печера',      emoji: '🕳️', type: 'wild', enemies: ['snake', 'spider'], links: ['wheat_field', 'forest_edge', 'dark_forest'], desc: 'Вогка печера з дивними звуками.' },
+  dark_forest:      { name: 'Темний ліс',       emoji: '🌳', type: 'wild', enemies: ['spider', 'goblin'], links: ['forest_edge', 'small_cave', 'enchanted_grove', 'forest_village'], desc: 'Сонце ледве пробивається крізь крони.' },
+  enchanted_grove:  { name: 'Зачарований гай',  emoji: '🌸', type: 'wild', enemies: ['spider', 'goblin'], links: ['dark_forest', 'forest_village'], desc: 'Тут відчувається магія...' },
+  forest_village:   { name: 'Лісове село',      emoji: '🛖', type: 'settlement', shopTier: 2, links: ['dark_forest', 'enchanted_grove', 'bandit_camp', 'mountain_path'], desc: 'Лісові мешканці раді подорожнім.' },
+  bandit_camp:      { name: 'Бандитський табір', emoji: '🏚️', type: 'wild', enemies: ['goblin', 'bandit'], links: ['forest_village', 'bloody_ravine', 'mountain_path'], desc: 'Тут живуть розбійники.' },
+  bloody_ravine:    { name: 'Кривавий яр',      emoji: '🩸', type: 'wild', enemies: ['bandit', 'wolf'], links: ['bandit_camp', 'border_town'], desc: 'Земля тут червона від крові.' },
+  mountain_path:    { name: 'Гірська стежка',   emoji: '🏔️', type: 'wild', enemies: ['wolf', 'bandit'], links: ['forest_village', 'bandit_camp', 'border_town', 'mountain_pass'], desc: 'Вузька стежка над прірвою.' },
+  border_town:      { name: 'Прикордонне місто', emoji: '🏰', type: 'settlement', shopTier: 2, links: ['bloody_ravine', 'mountain_path', 'mountain_pass', 'ancient_mines'], desc: 'Останній форпост цивілізації.' },
+  mountain_pass:    { name: 'Гірський перевал', emoji: '⛰️', type: 'wild', enemies: ['wolf', 'orc'], links: ['mountain_path', 'border_town', 'ancient_mines', 'deep_cave', 'wasteland'], desc: 'Холодний вітер і небезпека.' },
+  ancient_mines:    { name: 'Старі шахти',      emoji: '⛏️', type: 'wild', enemies: ['skeleton', 'zombie'], links: ['border_town', 'mountain_pass', 'deep_cave', 'forgotten_catacombs', 'cursed_graveyard'], desc: 'Покинуті шахти, повні жахів.' },
+  forgotten_catacombs:{ name: 'Забуті катакомби', emoji: '💀', type: 'wild', enemies: ['skeleton', 'ghost'], links: ['ancient_mines', 'cursed_graveyard'], desc: 'Тут спочивають давні мерці.' },
+  cursed_graveyard: { name: 'Проклятий цвинтар', emoji: '⚰️', type: 'wild', enemies: ['zombie', 'ghost'], links: ['ancient_mines', 'forgotten_catacombs', 'ruined_city'], desc: 'Мертві не спочивають тут.' },
+  deep_cave:        { name: 'Глибока печера',   emoji: '🕳️', type: 'wild', enemies: ['troll', 'spider'], links: ['mountain_pass', 'ancient_mines', 'wasteland'], desc: 'Глибини, де живе темрява.' },
+  wasteland:        { name: 'Пустка',           emoji: '🏜️', type: 'wild', enemies: ['scorpion', 'bandit_leader'], links: ['mountain_pass', 'deep_cave', 'ruined_city', 'fortress'], desc: 'Порожні землі під пекучим сонцем.' },
+  ruined_city:      { name: 'Зруйноване місто', emoji: '🏚️', type: 'wild', enemies: ['zombie', 'bandit_leader'], links: ['wasteland', 'cursed_graveyard', 'fortress', 'ruins'], desc: 'Колись величне місто, тепер руїни.' },
+  fortress:         { name: 'Фортеця',          emoji: '🏯', type: 'settlement', shopTier: 3, links: ['wasteland', 'ruined_city', 'volcanic_lands'], desc: 'Могутня фортеця на кордоні пекла.' },
+  volcanic_lands:   { name: 'Вулканічні землі', emoji: '🌋', type: 'wild', enemies: ['ogre', 'troll'], links: ['fortress', 'ruins', 'swamp', 'obsidian_mines'], desc: 'Повітря тут гаряче й сірчане.' },
+  ruins:            { name: 'Стародавні руїни', emoji: '🏛️', type: 'wild', enemies: ['ghost', 'ogre'], links: ['ruined_city', 'volcanic_lands', 'swamp'], desc: 'Залишки давньої цивілізації.' },
+  obsidian_mines:   { name: 'Обсидіанові шахти',emoji: '🖤', type: 'wild', enemies: ['skeleton', 'troll'], links: ['volcanic_lands', 'dark_gorge'], desc: 'Шахти з чорного каменю.' },
+  swamp:            { name: 'Болото',           emoji: '🐊', type: 'wild', enemies: ['shark', 'zombie'], links: ['volcanic_lands', 'ruins', 'eastern_city'], desc: 'Смердючі води повні небезпек.' },
+  eastern_city:     { name: 'Східне місто',     emoji: '🏙️', type: 'settlement', shopTier: 3, links: ['swamp', 'dark_gorge', 'icy_peaks'], desc: 'Останнє місто перед безоднею.' },
+  dark_gorge:       { name: 'Темна ущелина',    emoji: '🌑', type: 'wild', enemies: ['demon', 'ogre'], links: ['obsidian_mines', 'eastern_city', 'chaos_plains'], desc: 'Пітьма, що поглинає світло.' },
+  icy_peaks:        { name: 'Крижані піки',     emoji: '❄️', type: 'wild', enemies: ['alien', 'troll'], links: ['eastern_city', 'chaos_plains'], desc: 'Вічний лід і істоти не з цього світу.' },
+  chaos_plains:     { name: 'Плато Хаосу',      emoji: '🌀', type: 'wild', enemies: ['alien', 'demon'], links: ['dark_gorge', 'icy_peaks', 'dragon_lair', 'abandoned_temple'], desc: 'Реальність тут викривлена.' },
+  abandoned_temple: { name: 'Покинутий храм',   emoji: '🏛️', type: 'wild', enemies: ['demon', 'ghost'], links: ['chaos_plains', 'dragon_lair'], desc: 'Храм забутого божества.' },
+  dragon_lair:      { name: 'Лігво дракона',    emoji: '🐉', type: 'wild', enemies: ['dragon', 'ogre'], links: ['chaos_plains', 'abandoned_temple', 'shadow_throne', 'void_abyss'], desc: 'Тут живе найдавніший дракон.' },
+  shadow_throne:    { name: 'Тронна зала',      emoji: '👑', type: 'settlement', shopTier: 4, links: ['dragon_lair'], desc: 'Останній оплот перед безоднею.' },
+  void_abyss:       { name: 'Безодня Порожнечі',emoji: '🕳️', type: 'wild', enemies: ['demon', 'dragon'], links: ['dragon_lair'], desc: 'Кінець всього сущого. Тут чекає фінальний бій.' },
+};
+
+// Координати для карти світу
+const LOCATION_COORDS = {
+  village_start: [250, 30],
+  wheat_field: [120, 80],
+  forest_edge: [350, 80],
+  small_cave: [140, 130],
+  dark_forest: [380, 130],
+  enchanted_grove: [240, 170],
+  forest_village: [420, 170],
+  bandit_camp: [340, 220],
+  bloody_ravine: [200, 220],
+  mountain_path: [450, 220],
+  border_town: [340, 270],
+  mountain_pass: [450, 280],
+  ancient_mines: [250, 310],
+  cursed_graveyard: [140, 290],
+  forgotten_catacombs: [50, 330],
+  deep_cave: [400, 330],
+  ruins: [130, 350],
+  ruined_city: [240, 360],
+  fortress: [360, 370],
+  wasteland: [450, 380],
+  swamp: [100, 420],
+  volcanic_lands: [280, 420],
+  obsidian_mines: [200, 460],
+  eastern_city: [60, 470],
+  dark_gorge: [280, 500],
+  icy_peaks: [50, 520],
+  chaos_plains: [200, 540],
+  abandoned_temple: [130, 580],
+  dragon_lair: [230, 610],
+  shadow_throne: [350, 620],
+  void_abyss: [230, 660],
+};
+
+const REGIONS = {
+  village_start: 'Початок', wheat_field: 'Початок', forest_edge: 'Початок', small_cave: 'Початок',
+  dark_forest: 'Ліс', enchanted_grove: 'Ліс', forest_village: 'Ліс',
+  bandit_camp: 'Бандити', bloody_ravine: 'Бандити', mountain_path: 'Бандити',
+  border_town: 'Гори', mountain_pass: 'Гори',
+  ancient_mines: 'Шахти', forgotten_catacombs: 'Шахти', cursed_graveyard: 'Шахти', deep_cave: 'Шахти',
+  wasteland: 'Пустка', ruined_city: 'Пустка', fortress: 'Пустка', ruins: 'Пустка',
+  volcanic_lands: 'Вулкан', obsidian_mines: 'Вулкан',
+  swamp: 'Болото', eastern_city: 'Болото',
+  dark_gorge: 'Темрява', icy_peaks: 'Темрява', chaos_plains: 'Темрява', abandoned_temple: 'Темрява',
+  dragon_lair: 'Кінець', shadow_throne: 'Кінець', void_abyss: 'Кінець',
+};
+
+// ============================================================
+// СТАН ГРИ
+// ============================================================
+
+let state = null;
+
+function newGame() {
+  state = {
+    player: {
+      level: 1, xp: 0, hp: 50, gold: 50,
+      weapon: null,
+      armor: { head: null, torso: null, pants: null, boots: null },
+      belt: {},
+      location: 'village_start',
+    },
+    history: [],
+    combat: null,
+    shops: {},
+    screen: 'location',
+    shopId: null,
+    victory: false,
+  };
+  save();
+}
+
+function save() {
+  try { localStorage.setItem('rpg_save_v1', JSON.stringify(state)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const s = localStorage.getItem('rpg_save_v1');
+    if (!s) return false;
+    const parsed = JSON.parse(s);
+    if (!parsed || !parsed.player) return false;
+    state = parsed;
+    if (!state.shops) state.shops = {};
+    if (!state.player.belt) state.player.belt = {};
+    if (!state.player.armor) state.player.armor = { head: null, torso: null, pants: null, boots: null };
+    if (!Array.isArray(state.history)) state.history = [];
+    return true;
+  } catch(e) { return false; }
+}
+
+// ============================================================
+// ДОПОМІЖНІ ФУНКЦІЇ
+// ============================================================
+
+function getMaxHp() { return 50 + (state.player.level - 1) * 8; }
+function getBeltSize() { return 3 + Math.floor(state.player.level / 5); }
+function getBaseAtk() { return 5 + (state.player.level - 1); }
+function getBaseDef() { return Math.floor((state.player.level - 1) / 2); }
+function getPlayerAtk() {
+  const w = state.player.weapon ? WEAPONS[state.player.weapon] : null;
+  return getBaseAtk() + (w ? w.atk : 0);
+}
+function getPlayerDef() {
+  let d = getBaseDef();
+  for (const slot in state.player.armor) {
+    const id = state.player.armor[slot];
+    if (id && ARMORS[id]) d += ARMORS[id].def;
+  }
+  return d;
+}
+function xpToNext() { return state.player.level * 25; }
+function beltTotal() {
+  let n = 0;
+  for (const k in state.player.belt) n += state.player.belt[k];
+  return n;
+}
+function rand(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function getLocationDanger(locId) {
+  const l = LOCATIONS[locId];
+  if (l.type !== 'wild' || !l.enemies) return null;
+  const enemies = l.enemies.map(e => ENEMIES[e]);
+  const avgAtk = enemies.reduce((s,e) => s + e.atk, 0) / enemies.length;
+  return Math.round(avgAtk);
+}
+
+function getDangerColor(danger) {
+  if (danger === null) return '#69f0ae';
+  if (danger < 10) return '#69f0ae';
+  if (danger < 25) return '#f9a825';
+  if (danger < 50) return '#ff9800';
+  if (danger < 80) return '#e94560';
+  return '#b71c1c';
+}
+
+// ============================================================
+// РЕНДЕР
+// ============================================================
+
+function renderHud() {
+  const p = state.player;
+  const maxHp = getMaxHp();
+  const hud = document.getElementById('hud');
+  hud.innerHTML = `
+    <div class="stat">❤️ ${p.hp}/${maxHp}</div>
+    <div class="stat">💰 ${p.gold}</div>
+    <div class="stat">⭐ ${p.level}</div>
+    <div class="stat">✨ ${p.xp}/${xpToNext()}</div>
+  `;
+}
+
+function renderMain() {
+  renderHud();
+  const main = document.getElementById('main');
+  if (state.victory) { renderVictory(main); return; }
+  if (state.combat) { renderCombat(main); return; }
+  if (state.screen === 'shop' && state.shopId) { renderShop(main); return; }
+  if (state.screen === 'character') { renderCharacter(main); return; }
+  if (state.screen === 'map') { renderMap(main); return; }
+  renderLocation(main);
+}
+
+function renderLocation(main) {
+  const p = state.player;
+  const loc = LOCATIONS[p.location];
+  const region = REGIONS[p.location];
+  const maxHp = getMaxHp();
+
+  let html = `
+    <div class="loc-header">
+      <h2 style="margin:0;">${loc.emoji} ${esc(loc.name)}</h2>
+      <span class="region-badge">${esc(region)}</span>
+    </div>
+    <p class="small-text" style="margin:6px 0;">${esc(loc.desc)}</p>
+    <div class="bar"><div class="bar-fill hp-fill" style="width:${(p.hp/maxHp)*100}%"></div><div class="bar-text">HP ${p.hp}/${maxHp}</div></div>
+    <div class="bar"><div class="bar-fill xp-fill" style="width:${(p.xp/xpToNext())*100}%"></div><div class="bar-text">XP ${p.xp}/${xpToNext()}</div></div>
+  `;
+
+  // Кнопка "Назад"
+  if (state.history.length > 0) {
+    const backId = state.history[state.history.length - 1];
+    const backLoc = LOCATIONS[backId];
+    html += `<button class="btn blu back-btn" onclick="goBack()">⬅️ Назад до: ${backLoc.emoji} ${esc(backLoc.name)}</button>`;
+  }
+
+  // Дії в залежності від типу
+  if (loc.type === 'settlement') {
+    html += `<h3>🏪 Місто</h3>`;
+    html += `<button class="btn grn" onclick="openShop()">🛒 Крамниця (рівень ${loc.shopTier})</button>`;
+    html += `<button class="btn blu" onclick="rest()">🛏️ Відпочити</button>`;
+  } else {
+    html += `<h3>⚔️ Дика місцевість</h3>`;
+    html += `<button class="btn" onclick="explore()">🔍 Дослідити</button>`;
+  }
+
+  // Навігація
+  html += `<h3>🧭 Навігація</h3>`;
+  html += `<button class="btn warn" onclick="openMap()" style="width:100%;">🗺️ Відкрити карту світу</button>`;
+
+  // Куди піти — покращені картки
+  html += `<h3>🚶 Куди піти</h3>`;
+  const links = loc.links.map(id => ({ id, loc: LOCATIONS[id] }));
+  links.sort((a, b) => {
+    if (a.loc.type === 'settlement' && b.loc.type !== 'settlement') return -1;
+    if (b.loc.type === 'settlement' && a.loc.type !== 'settlement') return 1;
+    const da = getLocationDanger(a.id) ?? 0;
+    const db = getLocationDanger(b.id) ?? 0;
+    return da - db;
+  });
+
+  for (const { id, loc: linkLoc } of links) {
+    const isSettlement = linkLoc.type === 'settlement';
+    const danger = getLocationDanger(id);
+    const dangerColor = getDangerColor(danger);
+    const enemies = isSettlement ? '🏪 Крамниця' : linkLoc.enemies.map(e => ENEMIES[e].emoji).join(' ');
+    const meta = isSettlement
+      ? `<span style="color:#69f0ae;">🏪 Місто</span>`
+      : `<span style="color:${dangerColor};">⚔️ Небезпека ${danger}</span> <span style="margin-left:6px;">${enemies}</span>`;
+    html += `
+      <div class="travel-card ${isSettlement ? 'shop' : 'wild'}" onclick="travel('${id}')">
+        <div class="travel-row">
+          <span class="travel-icon">${linkLoc.emoji}</span>
+          <div class="travel-body">
+            <div class="travel-name">${esc(linkLoc.name)}</div>
+            <div class="travel-meta">${meta}</div>
+          </div>
+          <span class="travel-arrow">▶</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // Персонаж
+  html += `<h3>👤 Персонаж</h3>`;
+  html += `<button class="btn blu" onclick="openCharacter()">👤 Профіль</button>`;
+  html += `<button class="btn small sec" onclick="manualSave()">💾 Зберегти</button>`;
+
+  main.innerHTML = html;
+}
+
+function renderCombat(main) {
+  const c = state.combat;
+  const e = ENEMIES[c.enemyId];
+  const p = state.player;
+  const maxHp = getMaxHp();
+  const enemyHpPct = Math.max(0, (c.enemyHp / c.enemyMaxHp) * 100);
+  const playerHpPct = Math.max(0, (p.hp / maxHp) * 100);
+
+  let html = `
+    <h2 class="center">${e.emoji} ${esc(e.name)}</h2>
+    <div class="enemy">${e.emoji}</div>
+    <div class="bar"><div class="bar-fill hp-fill" style="width:${enemyHpPct}%"></div><div class="bar-text">${Math.max(0,c.enemyHp)}/${c.enemyMaxHp}</div></div>
+    <div class="bar"><div class="bar-fill hp-fill" style="width:${playerHpPct}%"></div><div class="bar-text">Ти: ${p.hp}/${maxHp}</div></div>
+    <div class="log" id="combat-log">${c.log.slice(-6).map(l => `<div>${l}</div>`).join('')}</div>
+  `;
+
+  if (c.status === 'active') {
+    html += `<h3>Дії</h3>`;
+    html += `<button class="btn" onclick="playerAttack()">⚔️ Атакувати</button>`;
+    const beltKeys = Object.keys(state.player.belt).filter(k => state.player.belt[k] > 0);
+    if (beltKeys.length === 0) {
+      html += `<button class="btn" disabled>🧪 Немає зіль</button>`;
+    } else {
+      for (const key of beltKeys) {
+        const h = HEALS[key];
+        const cnt = state.player.belt[key];
+        html += `<button class="btn grn small" onclick="useHeal('${key}')">${h.emoji} ${esc(h.name)} (+${h.heal}) ×${cnt}</button>`;
+      }
+    }
+    html += `<button class="btn sec" onclick="tryFlee()">🏃 Втекти</button>`;
+  } else if (c.status === 'won') {
+    html += `<button class="btn grn" onclick="endCombat()">✅ Продовжити</button>`;
+  } else if (c.status === 'lost') {
+    html += `<button class="btn" onclick="endCombat()">💀 Продовжити</button>`;
+  }
+
+  main.innerHTML = html;
+  const logEl = document.getElementById('combat-log');
+  if (logEl) logEl.scrollTop = logEl.scrollHeight;
+}
+
+function renderMap(main) {
+  const current = state.player.location;
+  const currentLoc = LOCATIONS[current];
+  const reachable = new Set(currentLoc.links);
+
+  const W = 500, H = 700;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;">`;
+
+  // Ребра
+  const drawn = new Set();
+  for (const id in LOCATIONS) {
+    const l = LOCATIONS[id];
+    const [x1, y1] = LOCATION_COORDS[id];
+    for (const link of l.links) {
+      const pair = [id, link].sort().join('|');
+      if (drawn.has(pair)) continue;
+      drawn.add(pair);
+      const [x2, y2] = LOCATION_COORDS[link];
+      const isActive = id === current || link === current;
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isActive ? '#e94560' : '#2a2a40'}" stroke-width="${isActive ? 2.5 : 1.2}" stroke-dasharray="${isActive ? '' : '3,3'}"/>`;
+    }
+  }
+
+  // Вузли
+  for (const id in LOCATIONS) {
+    const l = LOCATIONS[id];
+    const [x, y] = LOCATION_COORDS[id];
+    const isCurrent = id === current;
+    const isReachable = reachable.has(id);
+    const showName = isCurrent || isReachable;
+
+    let fill = '#1a1a2e';
+    let stroke = '#333';
+    let opacity = 0.45;
+    let r = 14;
+
+    if (isCurrent) {
+      fill = '#e94560'; stroke = '#fff'; opacity = 1; r = 16;
+    } else if (isReachable) {
+      fill = '#2e7d32'; stroke = '#69f0ae'; opacity = 1; r = 15;
+    }
+
+    const click = isReachable ? `onclick="travel('${id}')"` : '';
+    const cursor = isReachable ? 'pointer' : 'default';
+    const title = `${l.name}${isCurrent ? ' (ти тут)' : ''}`;
+
+    svg += `<g ${click} style="cursor:${cursor};opacity:${opacity};">
+      <title>${esc(title)}</title>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+
+    if (isCurrent) {
+      svg += `<circle cx="${x}" cy="${y}" r="${r+4}" fill="none" stroke="#e94560" stroke-width="1.5" opacity="0.5"/>`;
+    }
+
+    svg += `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" style="pointer-events:none;">${l.emoji}</text>`;
+
+    if (showName) {
+      const shortName = l.name.length > 16 ? l.name.slice(0, 15) + '…' : l.name;
+      svg += `<text x="${x}" y="${y + r + 10}" text-anchor="middle" font-size="9" fill="${isCurrent ? '#ff6b6b' : '#69f0ae'}" style="pointer-events:none;font-weight:bold;">${esc(shortName)}</text>`;
+    }
+    svg += `</g>`;
+  }
+
+  svg += `</svg>`;
+
+  main.innerHTML = `
+    <h2>🗺️ Карта світу</h2>
+    <p class="small-text">Ти зараз у: <b>${currentLoc.emoji} ${esc(currentLoc.name)}</b></p>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot" style="background:#e94560;"></span>Ти тут</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#2e7d32;"></span>Можна піти</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#1a1a2e;border:1px solid #333;"></span>Недосяжно</div>
+    </div>
+    <div class="map-container">${svg}</div>
+    <button class="btn sec" onclick="backToLocation()">⬅️ Закрити карту</button>
+  `;
+}
+
+function renderShop(main) {
+  const shopId = state.shopId;
+  const loc = LOCATIONS[shopId];
+  const tier = loc.shopTier;
+  const shop = getShop(shopId);
+
+  const now = Date.now();
+  const timeLeft = Math.max(0, 5 * 60 * 1000 - (now - shop.lastRefresh));
+  const minLeft = Math.ceil(timeLeft / 60000);
+
+  let html = `
+    <h2>🛒 ${esc(loc.name)} — Крамниця</h2>
+    <p>💰 Твоє золото: <span class="win">${state.player.gold}</span></p>
+    <p class="small-text">Безкоштовне оновлення через ${minLeft} хв.</p>
+    <button class="btn warn small" onclick="refreshShop(true)">🔄 Оновити (${50*tier}💰)</button>
+    <button class="btn sec small" onclick="backToLocation()">⬅️ Назад</button>
+    <h3>Товари</h3>
+  `;
+
+  const items = getShopItems(tier);
+  let hasItems = false;
+  for (const item of items) {
+    const key = item.type + '_' + item.id;
+    const stock = shop.stock[key] || 0;
+    if (stock <= 0) continue;
+    hasItems = true;
+    const data = item.type === 'weapon' ? WEAPONS[item.id] : item.type === 'armor' ? ARMORS[item.id] : HEALS[item.id];
+    const stat = item.type === 'weapon' ? `⚔️ +${data.atk}` : item.type === 'armor' ? `🛡️ +${data.def}` : `❤️ +${data.heal}`;
+
+    let equipped = false, worse = false;
+    if (item.type === 'weapon') {
+      equipped = state.player.weapon === item.id;
+      if (!equipped && state.player.weapon) worse = WEAPONS[item.id].atk <= WEAPONS[state.player.weapon].atk;
+    } else if (item.type === 'armor') {
+      const slot = data.slot;
+      equipped = state.player.armor[slot] === item.id;
+      if (!equipped && state.player.armor[slot]) worse = ARMORS[item.id].def <= ARMORS[state.player.armor[slot]].def;
+    }
+
+    const canAfford = state.player.gold >= data.price;
+    const beltFull = item.type === 'heal' && beltTotal() >= getBeltSize();
+
+    let btn;
+    if (equipped) btn = `<button class="btn small" disabled>Вдягнуто</button>`;
+    else if (worse) btn = `<button class="btn small" disabled>Гірше</button>`;
+    else if (!canAfford) btn = `<button class="btn small" disabled>Дорого</button>`;
+    else if (beltFull) btn = `<button class="btn small" disabled>Пояс повний</button>`;
+    else btn = `<button class="btn small grn" onclick="buy('${item.type}','${item.id}')">Купити</button>`;
+
+    html += `<div class="item">
+      <div class="info">
+        <div><b>${data.emoji} ${esc(data.name)}</b> <span class="small-text">×${stock}</span></div>
+        <div class="small-text">${stat}</div>
+      </div>
+      <span class="price">${data.price}💰</span>
+      ${btn}
+    </div>`;
+  }
+  if (!hasItems) html += `<p class="center small-text">Товари розкуплені. Онови крамницю.</p>`;
+
+  html += `<div class="card">
+    <div class="card-title">🛡️ Спорядження</div>
+    ${renderEquipmentMini()}
+  </div>`;
+
+  main.innerHTML = html;
+}
+
+function renderEquipmentMini() {
+  const p = state.player;
+  let s = '';
+  if (p.weapon) s += `<div>⚔️ ${WEAPONS[p.weapon].emoji} ${esc(WEAPONS[p.weapon].name)} (+${WEAPONS[p.weapon].atk})</div>`;
+  else s += `<div>⚔️ Без зброї</div>`;
+  for (const slot of ['head','torso','pants','boots']) {
+    const id = p.armor[slot];
+    if (id) s += `<div>${ARMORS[id].emoji} ${esc(ARMORS[id].name)} (+${ARMORS[id].def})</div>`;
+  }
+  return s;
+}
+
+function renderCharacter(main) {
+  const p = state.player;
+  const maxHp = getMaxHp();
+  let html = `<h2>👤 Профіль</h2>`;
+  html += `<div class="card">
+    <div>Рівень: <b>${p.level}</b></div>
+    <div>Досвід: ${p.xp} / ${xpToNext()}</div>
+    <div>Здоров'я: ${p.hp} / ${maxHp}</div>
+    <div>Золото: ${p.gold} 💰</div>
+    <div>Атака: ⚔️ ${getPlayerAtk()} (база ${getBaseAtk()}${p.weapon?` + ${WEAPONS[p.weapon].atk}`:''})</div>
+    <div>Захист: 🛡️ ${getPlayerDef()} (база ${getBaseDef()})</div>
+  </div>`;
+
+  html += `<h3>⚔️ Зброя</h3>`;
+  if (p.weapon) {
+    const w = WEAPONS[p.weapon];
+    html += `<div class="item"><div class="info">${w.emoji} ${esc(w.name)}</div><span class="price">+${w.atk}</span></div>`;
+  } else html += `<p class="small-text">Немає зброї</p>`;
+
+  html += `<h3>🛡️ Захист</h3>`;
+  const slotNames = { head: '👒 Голова', torso: '👕 Тулуб', pants: '👖 Штани', boots: '🥾 Взуття' };
+  for (const slot of ['head','torso','pants','boots']) {
+    const id = p.armor[slot];
+    if (id) {
+      const a = ARMORS[id];
+      html += `<div class="item"><div class="info">${a.emoji} ${esc(a.name)}</div><span class="price">+${a.def}</span></div>`;
+    } else {
+      html += `<div class="item"><div class="info">${slotNames[slot]} — порожньо</div></div>`;
+    }
+  }
+
+  html += `<h3>🧪 Пояс (${beltTotal()}/${getBeltSize()})</h3>`;
+  const keys = Object.keys(p.belt).filter(k => p.belt[k] > 0);
+  if (keys.length === 0) html += `<p class="small-text">Порожньо</p>`;
+  else for (const k of keys) {
+    const h = HEALS[k];
+    html += `<div class="item"><div class="info">${h.emoji} ${esc(h.name)}</div><span class="price">×${p.belt[k]}</span></div>`;
+  }
+
+  html += `<div style="margin-top:12px;">
+    <button class="btn sec" onclick="backToLocation()">⬅️ Назад</button>
+    <button class="btn warn" onclick="manualSave()">💾 Зберегти</button>
+    <button class="btn" onclick="confirmReset()">🔄 Нова гра</button>
+  </div>`;
+
+  main.innerHTML = html;
+}
+
+function renderVictory(main) {
+  main.innerHTML = `
+    <div class="center" style="padding:40px 10px;">
+      <h2>🏆 ПЕРЕМОГА! 🏆</h2>
+      <p style="font-size:48px;">👑🎉🐉</p>
+      <p>Ти переміг Дракона Безодні!</p>
+      <p>Світ врятовано!</p>
+      <p class="small-text">Рівень ${state.player.level}, золото ${state.player.gold}</p>
+      <button class="btn grn" onclick="state.victory=false;renderMain()">Продовжити гру</button>
+    </div>
+  `;
+}
+
+// ============================================================
+// НАВІГАЦІЯ
+// ============================================================
+
+function travel(locId) {
+  if (!LOCATIONS[locId]) return;
+  // Перевірка доступності
+  const currentLinks = LOCATIONS[state.player.location].links;
+  if (!currentLinks.includes(locId)) return;
+
+  state.history.push(state.player.location);
+  if (state.history.length > 30) state.history.shift();
+
+  state.player.location = locId;
+  state.screen = 'location';
+  save();
+  renderMain();
+}
+
+function goBack() {
+  if (state.history.length === 0) return;
+  state.player.location = state.history.pop();
+  state.screen = 'location';
+  save();
+  renderMain();
+}
+
+function openMap() {
+  state.screen = 'map';
+  save();
+  renderMain();
+}
+
+function backToLocation() {
+  state.screen = 'location';
+  state.shopId = null;
+  save();
+  renderMain();
+}
+
+// ============================================================
+// ДІЇ
+// ============================================================
+
+function explore() {
+  const loc = LOCATIONS[state.player.location];
+  if (loc.type !== 'wild' || !loc.enemies) return;
+  const enemyId = loc.enemies[Math.floor(Math.random() * loc.enemies.length)];
+  startCombat(enemyId);
+}
+
+function startCombat(enemyId) {
+  const e = ENEMIES[enemyId];
+  state.combat = {
+    enemyId,
+    enemyHp: e.hp,
+    enemyMaxHp: e.hp,
+    log: [`⚔️ Бій з ${e.name} (${e.emoji})!`],
+    status: 'active',
+  };
+  save();
+  renderMain();
+}
+
+function playerAttack() {
+  const c = state.combat;
+  if (!c || c.status !== 'active') return;
+  const e = ENEMIES[c.enemyId];
+  const dmg = Math.max(1, getPlayerAtk() - e.def);
+  c.enemyHp -= dmg;
+  c.log.push(`⚔️ Ти завдав <b>${dmg}</b> шкоди`);
+  if (c.enemyHp <= 0) {
+    c.enemyHp = 0;
+    winCombat();
+  } else {
+    enemyAttack();
+  }
+  save();
+  renderMain();
+}
+
+function enemyAttack() {
+  const c = state.combat;
+  const e = ENEMIES[c.enemyId];
+  const dmg = Math.max(1, e.atk - getPlayerDef());
+  state.player.hp -= dmg;
+  c.log.push(`💢 ${e.name} завдав <b>${dmg}</b> шкоди`);
+  if (state.player.hp <= 0) {
+    state.player.hp = 0;
+    loseCombat();
+  }
+}
+
+function useHeal(key) {
+  const c = state.combat;
+  if (!c || c.status !== 'active') return;
+  if (!state.player.belt[key] || state.player.belt[key] <= 0) return;
+  const h = HEALS[key];
+  const maxHp = getMaxHp();
+  const before = state.player.hp;
+  state.player.hp = Math.min(maxHp, state.player.hp + h.heal);
+  const healed = state.player.hp - before;
+  state.player.belt[key]--;
+  if (state.player.belt[key] <= 0) delete state.player.belt[key];
+  c.log.push(`🧪 ${h.name}: +${healed} HP`);
+  enemyAttack();
+  save();
+  renderMain();
+}
+
+function tryFlee() {
+  const c = state.combat;
+  if (!c || c.status !== 'active') return;
+  if (Math.random() < 0.6) {
+    c.log.push(`🏃 Ти втік!`);
+    state.combat = null;
+    save();
+    renderMain();
+  } else {
+    c.log.push(`❌ Втеча не вдалася!`);
+    enemyAttack();
+    save();
+    renderMain();
+  }
+}
+
+function winCombat() {
+  const c = state.combat;
+  const e = ENEMIES[c.enemyId];
+  const gold = rand(e.gold[0], e.gold[1]);
+  state.player.gold += gold;
+  state.player.xp += e.xp;
+  c.log.push(`🏆 Перемога! +${gold}💰 +${e.xp}✨`);
+
+  while (state.player.xp >= xpToNext()) {
+    state.player.xp -= xpToNext();
+    state.player.level++;
+    state.player.hp = getMaxHp();
+    c.log.push(`🌟 Новий рівень: ${state.player.level}! Здоров'я відновлено.`);
+  }
+
+  if (c.enemyId === 'dragon' && state.player.location === 'void_abyss') {
+    state.victory = true;
+  }
+
+  c.status = 'won';
+}
+
+function loseCombat() {
+  const c = state.combat;
+  const lost = Math.floor(state.player.gold * 0.15);
+  state.player.gold -= lost;
+  c.log.push(`💀 Ти загинув. Втрачено ${lost}💰. Повернення до стартового села.`);
+  state.player.location = 'village_start';
+  state.history = [];
+  state.player.hp = Math.max(1, Math.floor(getMaxHp() / 2));
+  c.status = 'lost';
+}
+
+function endCombat() {
+  state.combat = null;
+  state.screen = 'location';
+  save();
+  renderMain();
+}
+
+// ============================================================
+// КРАМНИЦЯ
+// ============================================================
+
+function getShop(shopId) {
+  if (!state.shops[shopId]) {
+    state.shops[shopId] = { stock: {}, lastRefresh: 0 };
+    restockShop(shopId);
+  }
+  const now = Date.now();
+  if (now - state.shops[shopId].lastRefresh >= 5 * 60 * 1000) {
+    restockShop(shopId);
+    state.shops[shopId].lastRefresh = now;
+    save();
+  }
+  return state.shops[shopId];
+}
+
+function restockShop(shopId) {
+  const loc = LOCATIONS[shopId];
+  const tier = loc.shopTier;
+  const shop = state.shops[shopId];
+  shop.stock = {};
+  for (const item of getShopItems(tier)) {
+    shop.stock[item.type + '_' + item.id] = 3;
+  }
+  shop.lastRefresh = Date.now();
+}
+
+function getShopItems(tier) {
+  const items = [];
+  for (const id in WEAPONS) if (WEAPONS[id].tier <= tier) items.push({ type: 'weapon', id });
+  for (const id in ARMORS) if (ARMORS[id].tier <= tier) items.push({ type: 'armor', id });
+  for (const id in HEALS) if (HEALS[id].tier <= tier) items.push({ type: 'heal', id });
+  return items;
+}
+
+function openShop() {
+  state.screen = 'shop';
+  state.shopId = state.player.location;
+  getShop(state.shopId);
+  save();
+  renderMain();
+}
+
+function refreshShop(paid) {
+  const loc = LOCATIONS[state.shopId];
+  const cost = 50 * loc.shopTier;
+  if (paid) {
+    if (state.player.gold < cost) {
+      alert('Недостатньо золота!');
+      return;
+    }
+    state.player.gold -= cost;
+  }
+  restockShop(state.shopId);
+  save();
+  renderMain();
+}
+
+function buy(type, id) {
+  const shop = state.shops[state.shopId];
+  const key = type + '_' + id;
+  if (!shop.stock[key] || shop.stock[key] <= 0) return;
+  const data = type === 'weapon' ? WEAPONS[id] : type === 'armor' ? ARMORS[id] : HEALS[id];
+  if (state.player.gold < data.price) return;
+
+  if (type === 'heal') {
+    if (beltTotal() >= getBeltSize()) { alert('Пояс заповнений!'); return; }
+    state.player.gold -= data.price;
+    state.player.belt[id] = (state.player.belt[id] || 0) + 1;
+  } else if (type === 'weapon') {
+    if (state.player.weapon) state.player.gold += Math.floor(WEAPONS[state.player.weapon].price * 0.3);
+    state.player.gold -= data.price;
+    state.player.weapon = id;
+  } else if (type === 'armor') {
+    const slot = data.slot;
+    if (state.player.armor[slot]) state.player.gold += Math.floor(ARMORS[state.player.armor[slot]].price * 0.3);
+    state.player.gold -= data.price;
+    state.player.armor[slot] = id;
+  }
+  shop.stock[key]--;
+  save();
+  renderMain();
+}
+
+function openCharacter() {
+  state.screen = 'character';
+  save();
+  renderMain();
+}
+
+function rest() {
+  state.player.hp = getMaxHp();
+  save();
+  renderMain();
+}
+
+function manualSave() {
+  save();
+  alert('✅ Гра збережена!');
+}
+
+function confirmReset() {
+  if (confirm('Почати нову гру? Весь прогрес буде втрачено.')) {
+    newGame();
+    renderMain();
+  }
+}
+
+// ============================================================
+// ІНІЦІАЛІЗАЦІЯ
+// ============================================================
+
+if (!load()) {
+  newGame();
+} else {
+  if (state.player.hp > getMaxHp()) state.player.hp = getMaxHp();
+}
+
+renderMain();
+</script>
+</body>
+</html>
