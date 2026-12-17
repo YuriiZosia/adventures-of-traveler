@@ -15,8 +15,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 6px;
-}
+  padding: 6px;}
 #game {
   width: 100%;
   max-width: 500px;
@@ -47,13 +46,14 @@ h3 { margin: 12px 0 6px 0; font-size: 14px; color: #b0b0d0; }
 .btn.warn { background: #b8860b; }
 .btn.small { padding: 6px 10px; font-size: 12px; }
 .bar { background: #333; height: 18px; border-radius: 9px; overflow: hidden; position: relative; margin: 4px 0; }
-.bar-fill { height: 100%; transition: width 0.3s; }
+.bar-fill { height: 100%; transition: width 0.35s ease-out; }
 .hp-fill { background: linear-gradient(90deg,#e94560,#ff6b6b); }
 .xp-fill { background: linear-gradient(90deg,#f9a825,#ffd54f); }
 .bar-text { position: absolute; width: 100%; text-align: center; font-size: 11px; line-height: 18px; top: 0; font-weight: bold; text-shadow: 0 1px 2px #000; }
 .log { background: #0a0a15; border-radius: 8px; padding: 8px; font-size: 12px; height: 110px; overflow-y: auto; margin: 8px 0; }
 .log div { margin: 2px 0; }
-.enemy { text-align: center; font-size: 64px; margin: 4px 0; }
+.enemy { text-align: center; font-size: 64px; margin: 4px 0; display: inline-block; }
+.enemy-wrap { text-align: center; position: relative; }
 .card { background: #0f3460; padding: 10px; border-radius: 8px; margin: 6px 0; font-size: 13px; }
 .card-title { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
 .item {
@@ -75,17 +75,10 @@ h3 { margin: 12px 0 6px 0; font-size: 14px; color: #b0b0d0; }
   font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
   white-space: nowrap;
 }
-.back-btn {
-  width: 100%; margin-top: 8px;
-  text-align: left;
-}
+.back-btn { width: 100%; margin-top: 8px; text-align: left; }
 .travel-card {
-  background: #0f3460;
-  border-radius: 8px;
-  padding: 10px;
-  margin: 6px 0;
-  cursor: pointer;
-  transition: background 0.15s;
+  background: #0f3460; border-radius: 8px; padding: 10px; margin: 6px 0;
+  cursor: pointer; transition: background 0.15s;
   border-left: 3px solid transparent;
 }
 .travel-card:hover { background: #1a4a80; }
@@ -105,6 +98,90 @@ h3 { margin: 12px 0 6px 0; font-size: 14px; color: #b0b0d0; }
 .legend { display: flex; gap: 12px; font-size: 11px; flex-wrap: wrap; margin: 4px 0; }
 .legend-item { display: flex; align-items: center; gap: 4px; }
 .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* Анімації */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+.shake { animation: shake 0.3s ease-in-out; }
+
+@keyframes dmgFloat {
+  0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-70px) scale(1.2); }
+}
+.dmg-num {
+  position: absolute;
+  left: 50%;
+  font-weight: bold;
+  font-size: 24px;
+  text-shadow: 0 2px 6px #000, 0 0 8px currentColor;
+  pointer-events: none;
+  animation: dmgFloat 0.85s ease-out forwards;
+  z-index: 10;
+}
+
+/* Тост */
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #e94560;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 8px;
+  z-index: 1000;
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+  max-width: 90vw;
+  text-align: center;
+  animation: toastIn 0.25s ease-out;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.toast.success { background: #2e7d32; }
+.toast.achievement { background: #f9a825; color: #1a1a2e; }
+
+/* Бос */
+.boss-badge {
+  display: inline-block;
+  background: #b71c1c;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-left: 6px;
+}
+.daily-badge {
+  display: inline-block;
+  background: #f9a825;
+  color: #1a1a2e;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  margin-left: 6px;
+}
+.status-badge {
+  display: inline-block;
+  background: #533483;
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  margin-left: 4px;
+}
 </style>
 </head>
 <body>
@@ -157,27 +234,188 @@ const HEALS = {
   mega:   { name: 'Еліксир життя',   emoji: '🍷', heal: 500, price: 400, tier: 4 },
 };
 
+const MATERIALS = {
+  rat_tail:    { name: 'Щурячий хвіст',   emoji: '🐀', price: 3 },
+  bat_wing:    { name: 'Кажане крило',    emoji: '🦇', price: 5 },
+  snake_skin:  { name: 'Зміїна шкіра',    emoji: '🐍', price: 8 },
+  spider_eye:  { name: 'Павуче око',      emoji: '🕷️', price: 12 },
+  goblin_ear:  { name: 'Гоблінське вухо', emoji: '👺', price: 15 },
+  wolf_fur:    { name: 'Вовча шкура',     emoji: '🐺', price: 20 },
+  zombie_flesh:{ name: 'Гнила плоть',     emoji: '🧟', price: 18 },
+  bone:        { name: 'Кістка',          emoji: '🦴', price: 10 },
+  ghost_ecto:  { name: 'Ектоплазма',      emoji: '👻', price: 25 },
+  orc_tusk:    { name: 'Ікло орка',       emoji: '👹', price: 35 },
+  demon_horn:  { name: 'Ріг демона',      emoji: '😈', price: 80 },
+  dragon_scale:{ name: 'Драконяча луска', emoji: '🐉', price: 200 },
+  poison_gland:{ name: 'Отруйна залоза',  emoji: '☠️', price: 30 },
+  magic_dust:  { name: 'Магічний порошок',emoji: '✨', price: 50 },
+  titan_ore:   { name: 'Титанова руда',   emoji: '⬛', price: 100 },
+};
+
+const ENEMY_LOOT = {
+  rat:          ['rat_tail'],
+  bat:          ['bat_wing'],
+  snake:        ['snake_skin', 'poison_gland'],
+  dog:          ['wolf_fur'],
+  spider:       ['spider_eye', 'poison_gland'],
+  goblin:       ['goblin_ear'],
+  scorpion:     ['poison_gland'],
+  zombie:       ['zombie_flesh', 'bone'],
+  skeleton:     ['bone'],
+  bandit:       ['goblin_ear'],
+  wolf:         ['wolf_fur'],
+  ghost:        ['ghost_ecto'],
+  orc:          ['orc_tusk'],
+  shark:        ['wolf_fur'],
+  bandit_leader:['magic_dust'],
+  troll:        ['titan_ore'],
+  ogre:         ['titan_ore'],
+  alien:        ['magic_dust'],
+  demon:        ['demon_horn'],
+  dragon:       ['dragon_scale'],
+  rat_king:     ['rat_tail', 'magic_dust'],
+  goblin_chief: ['goblin_ear', 'magic_dust'],
+  bandit_boss:  ['magic_dust', 'titan_ore'],
+  orc_warlord:  ['orc_tusk', 'titan_ore'],
+  lich:         ['bone', 'magic_dust'],
+  scorpion_queen:['poison_gland', 'magic_dust'],
+  fire_troll:   ['titan_ore', 'magic_dust'],
+  swamp_hydra:  ['poison_gland', 'magic_dust'],
+  shadow_lord:  ['demon_horn', 'titan_ore'],
+};
+
+const HERBS = {
+  common: { name: 'Лікувальна трава', emoji: '🌿', price: 5 },
+  rare:   { name: 'Рідкісна трава',   emoji: '🍀', price: 15 },
+  magic:  { name: 'Магічна трава',    emoji: '🌱', price: 40 },
+};
+
+const RECIPES = {
+  small:  { name: 'Мала есенція',    result: 'small',  ingredients: { common: 2, rare: 1 } },
+  medium: { name: 'Середня есенція', result: 'medium', ingredients: { common: 3, rare: 2 } },
+  large:  { name: 'Велика есенція',  result: 'large',  ingredients: { rare: 5, magic: 1 } },
+  mega:   { name: 'Еліксир життя',   result: 'mega',   ingredients: { rare: 10, magic: 3 } },
+};
+
+const CLASSES = {
+  warrior: {
+    name: 'Воїн', emoji: '🛡️',
+    desc: 'Міцний захисник. +30 HP, +3 захисту.',
+    bonusHp: 30, bonusDef: 3, bonusCrit: 0, bonusDodge: 0, potionBonus: 0,
+  },
+  hunter: {
+    name: 'Мисливець', emoji: '🏹',
+    desc: 'Спритний стрілок. +15% криту, +10% ухилення.',
+    bonusHp: 0, bonusDef: 0, bonusCrit: 15, bonusDodge: 10, potionBonus: 0,
+  },
+  mage: {
+    name: 'Маг', emoji: '🧙',
+    desc: 'Знавець таємниць. Зілля лікують на 50% сильніше.',
+    bonusHp: 0, bonusDef: 0, bonusCrit: 0, bonusDodge: 0, potionBonus: 50,
+  },
+};
+
+const STAT_INFO = {
+  str: { name: 'Сила',         emoji: '💪', desc: '+2 до атаки' },
+  dex: { name: 'Спритність',   emoji: '🎯', desc: '+3% крит, +2% ухилення' },
+  end: { name: 'Витривалість', emoji: '❤️', desc: '+8 до макс. HP' },
+};
+
 const ENEMIES = {
   rat:          { name: 'Щур',              emoji: '🐀', hp: 15,   atk: 4,   def: 0,  xp: 5,   gold: [3, 8] },
   bat:          { name: 'Кажан',            emoji: '🦇', hp: 20,   atk: 5,   def: 0,  xp: 7,   gold: [5, 10] },
-  snake:        { name: 'Змія',             emoji: '🐍', hp: 30,   atk: 8,   def: 1,  xp: 10,  gold: [8, 15] },
+  snake:        { name: 'Змія',             emoji: '🐍', hp: 30,   atk: 8,   def: 1,  xp: 10,  gold: [8, 15],   ability: { poison: { chance: 0.5, dmg: 3, turns: 3 } } },
   dog:          { name: 'Дикий пес',        emoji: '🐕', hp: 45,   atk: 10,  def: 1,  xp: 15,  gold: [12, 20] },
-  spider:       { name: 'Павук',            emoji: '🕷️', hp: 55,   atk: 12,  def: 2,  xp: 20,  gold: [15, 25] },
+  spider:       { name: 'Павук',            emoji: '🕷️', hp: 55,   atk: 12,  def: 2,  xp: 20,  gold: [15, 25],  ability: { stun: { chance: 0.3, turns: 1 } } },
   goblin:       { name: 'Гоблін',           emoji: '👺', hp: 80,   atk: 14,  def: 2,  xp: 28,  gold: [20, 35] },
-  scorpion:     { name: 'Скорпіон',         emoji: '🦂', hp: 90,   atk: 16,  def: 3,  xp: 35,  gold: [25, 45] },
-  zombie:       { name: 'Зомбі',            emoji: '🧟', hp: 120,  atk: 18,  def: 3,  xp: 45,  gold: [30, 50] },
+  scorpion:     { name: 'Скорпіон',         emoji: '🦂', hp: 90,   atk: 16,  def: 3,  xp: 35,  gold: [25, 45],  ability: { poison: { chance: 0.6, dmg: 5, turns: 3 } } },
+  zombie:       { name: 'Зомбі',            emoji: '🧟', hp: 120,  atk: 18,  def: 3,  xp: 45,  gold: [30, 50],  ability: { heal: 5 } },
   skeleton:     { name: 'Скелет',           emoji: '💀', hp: 140,  atk: 22,  def: 4,  xp: 55,  gold: [35, 60] },
-  bandit:       { name: 'Бандит',           emoji: '🥷', hp: 130,  atk: 20,  def: 3,  xp: 50,  gold: [40, 70] },
-  wolf:         { name: 'Вовк',             emoji: '🐺', hp: 150,  atk: 24,  def: 4,  xp: 65,  gold: [50, 80] },
-  ghost:        { name: 'Привид',           emoji: '👻', hp: 170,  atk: 26,  def: 5,  xp: 80,  gold: [60, 95] },
+  bandit:       { name: 'Бандит',           emoji: '🥷', hp: 130,  atk: 20,  def: 3,  xp: 50,  gold: [40, 70],  ability: { steal: 0.3 } },
+  wolf:         { name: 'Вовк',             emoji: '🐺', hp: 150,  atk: 24,  def: 4,  xp: 65,  gold: [50, 80],  ability: { double: { chance: 0.2 } } },
+  ghost:        { name: 'Привид',           emoji: '👻', hp: 170,  atk: 26,  def: 5,  xp: 80,  gold: [60, 95],  ability: { dodge: 0.4 } },
   orc:          { name: 'Орк',              emoji: '👹', hp: 220,  atk: 32,  def: 7,  xp: 100, gold: [80, 130] },
   shark:        { name: 'Акула-мутант',     emoji: '🦈', hp: 280,  atk: 38,  def: 8,  xp: 130, gold: [100, 160] },
   bandit_leader:{ name: 'Ватажок бандитів', emoji: '🤠', hp: 300,  atk: 42,  def: 9,  xp: 160, gold: [150, 220] },
   troll:        { name: 'Троль',            emoji: '🧌', hp: 400,  atk: 50,  def: 12, xp: 200, gold: [200, 300] },
   ogre:         { name: 'Огр',              emoji: '👾', hp: 500,  atk: 60,  def: 15, xp: 260, gold: [280, 400] },
   alien:        { name: 'Чужий',            emoji: '👽', hp: 650,  atk: 70,  def: 17, xp: 340, gold: [400, 550] },
-  demon:        { name: 'Демон',            emoji: '😈', hp: 800,  atk: 85,  def: 20, xp: 450, gold: [500, 700] },
-  dragon:       { name: 'Дракон',           emoji: '🐉', hp: 1200, atk: 110, def: 28, xp: 700, gold: [800, 1200] },
+  demon:        { name: 'Демон',            emoji: '😈', hp: 800,  atk: 85,  def: 20, xp: 450, gold: [500, 700], ability: { lifesteal: 0.3 } },
+  dragon:       { name: 'Дракон',           emoji: '🐉', hp: 1200, atk: 110, def: 28, xp: 700, gold: [800, 1200], ability: { fire: { chance: 0.25, dmg: 40 }, double: { chance: 0.2 } }, isBoss: true },
+
+  // Міні-боси
+  rat_king:      { name: 'Щур-король',          emoji: '🐀', hp: 250,  atk: 15,  def: 3,  xp: 150,  gold: [150, 250],   isBoss: true, ability: { poison: { chance: 0.4, dmg: 3, turns: 3 } } },
+  goblin_chief:  { name: 'Вождь гоблінів',      emoji: '👺', hp: 400,  atk: 28,  def: 5,  xp: 250,  gold: [250, 400],   isBoss: true, ability: { double: { chance: 0.25 } } },
+  bandit_boss:   { name: 'Ватажок бандитів 👑', emoji: '🤠', hp: 600,  atk: 38,  def: 8,  xp: 400,  gold: [400, 600],   isBoss: true, ability: { steal: 0.4 } },
+  orc_warlord:   { name: 'Орк-воєвода',         emoji: '👹', hp: 900,  atk: 50,  def: 12, xp: 600,  gold: [600, 900],   isBoss: true, ability: { double: { chance: 0.3 } } },
+  lich:          { name: 'Ліч',                 emoji: '💀', hp: 1300, atk: 65,  def: 15, xp: 900,  gold: [900, 1300],  isBoss: true, ability: { heal: 20, poison: { chance: 0.4, dmg: 8, turns: 4 } } },
+  scorpion_queen:{ name: 'Королева скорпіонів', emoji: '🦂', hp: 1700, atk: 80,  def: 18, xp: 1200, gold: [1200, 1800], isBoss: true, ability: { poison: { chance: 0.6, dmg: 12, turns: 4 } } },
+  fire_troll:    { name: 'Вогняний троль',      emoji: '🔥', hp: 2200, atk: 95,  def: 22, xp: 1600, gold: [1600, 2400], isBoss: true, ability: { fire: { chance: 0.3, dmg: 60 } } },
+  swamp_hydra:   { name: 'Болотна гідра',       emoji: '🐍', hp: 2800, atk: 110, def: 25, xp: 2000, gold: [2200, 3000], isBoss: true, ability: { double: { chance: 0.35 }, heal: 30 } },
+  shadow_lord:   { name: 'Володар тіней',       emoji: '🌑', hp: 3500, atk: 130, def: 30, xp: 2800, gold: [3000, 4000], isBoss: true, ability: { lifesteal: 0.4, dodge: 0.2 } },
+};
+
+const MINI_BOSSES = {
+  'Початок': 'rat_king',
+  'Ліс': 'goblin_chief',
+  'Бандити': 'bandit_boss',
+  'Гори': 'orc_warlord',
+  'Шахти': 'lich',
+  'Пустка': 'scorpion_queen',
+  'Вулкан': 'fire_troll',
+  'Болото': 'swamp_hydra',
+  'Темрява': 'shadow_lord',
+  'Кінець': 'dragon',
+};
+
+const QUESTS = {
+  q_rats:      { region: 'Початок', title: 'Щуряча навала',     desc: 'Вбий 10 щурів',      type: 'kill', target: 'rat',    count: 10, reward: { gold: 50,  xp: 30 } },
+  q_bats:      { region: 'Початок', title: 'Нічні створіння',   desc: 'Вбий 5 кажанів',     type: 'kill', target: 'bat',    count: 5,  reward: { gold: 40,  xp: 25 } },
+  q_spiders:   { region: 'Ліс',     title: 'Павуче гніздо',     desc: 'Вбий 5 павуків',     type: 'kill', target: 'spider', count: 5,  reward: { gold: 80,  xp: 60 } },
+  q_goblins:   { region: 'Ліс',     title: 'Гоблінська загроза',desc: 'Вбий 5 гоблінів',    type: 'kill', target: 'goblin', count: 5,  reward: { gold: 100, xp: 70 } },
+  q_bandits:   { region: 'Бандити', title: 'Розбійники',        desc: 'Вбий 8 бандитів',    type: 'kill', target: 'bandit', count: 8,  reward: { gold: 200, xp: 150 } },
+  q_wolves:    { region: 'Бандити', title: 'Вовча зграя',       desc: 'Вбий 6 вовків',      type: 'kill', target: 'wolf',   count: 6,  reward: { gold: 180, xp: 130 } },
+  q_orcs:      { region: 'Гори',    title: 'Оркські набіги',    desc: 'Вбий 5 орків',       type: 'kill', target: 'orc',    count: 5,  reward: { gold: 500, xp: 400 } },
+  q_skeletons: { region: 'Шахти',   title: 'Повстання мертвих', desc: 'Вбий 10 скелетів',   type: 'kill', target: 'skeleton', count: 10, reward: { gold: 400, xp: 300 } },
+  q_zombies:   { region: 'Шахти',   title: 'Зомбі-чума',        desc: 'Вбий 8 зомбі',       type: 'kill', target: 'zombie', count: 8,  reward: { gold: 350, xp: 250 } },
+  q_trolls:    { region: 'Вулкан',  title: 'Тролі у вулкані',   desc: 'Вбий 4 тролі',       type: 'kill', target: 'troll',  count: 4,  reward: { gold: 800, xp: 600 } },
+  q_demons:    { region: 'Темрява', title: 'Демонічна орда',    desc: 'Вбий 5 демонів',     type: 'kill', target: 'demon',  count: 5,  reward: { gold: 1500, xp: 1200 } },
+  q_dragon:    { region: 'Кінець',  title: 'Останній бій',      desc: 'Вбий дракона',       type: 'kill', target: 'dragon', count: 1,  reward: { gold: 3000, xp: 2500 } },
+};
+
+const ACHIEVEMENTS = {
+  first_blood:    { name: 'Перша кров',           desc: 'Вбий першого ворога',                icon: '🩸',  condition: s => s.stats.totalKills >= 1 },
+  butcher:        { name: 'М\'ясник',             desc: 'Вбий 50 ворогів',                    icon: '🔪',  condition: s => s.stats.totalKills >= 50 },
+  slayer:         { name: 'Вбивця',               desc: 'Вбий 500 ворогів',                   icon: '⚔️',  condition: s => s.stats.totalKills >= 500 },
+  rat_exterminator:{ name: 'Щуролов',             desc: 'Вбий 100 щурів',                     icon: '🐀',  condition: s => (s.stats.enemyKills.rat || 0) >= 100 },
+  wolf_hunter:    { name: 'Мисливець на вовків',  desc: 'Вбий 50 вовків',                     icon: '🐺',  condition: s => (s.stats.enemyKills.wolf || 0) >= 50 },
+  dragon_slayer:  { name: 'Драконоборець',        desc: 'Вбий дракона',                       icon: '🐉',  condition: s => (s.stats.enemyKills.dragon || 0) >= 1 },
+  rich:           { name: 'Багач',                desc: 'Май 1000 золота',                    icon: '💰',  condition: s => s.player.gold >= 1000 },
+  wealthy:        { name: 'Заможний',             desc: 'Май 5000 золота',                    icon: '💎',  condition: s => s.player.gold >= 5000 },
+  tycoon:         { name: 'Магнат',               desc: 'Май 20000 золота',                   icon: '👑',  condition: s => s.player.gold >= 20000 },
+  level_5:        { name: 'Початківець',          desc: 'Досягни 5 рівня',                    icon: '⭐',  condition: s => s.player.level >= 5 },
+  level_10:       { name: 'Досвідчений',          desc: 'Досягни 10 рівня',                   icon: '🌟',  condition: s => s.player.level >= 10 },
+  level_20:       { name: 'Майстер',              desc: 'Досягни 20 рівня',                   icon: '✨',  condition: s => s.player.level >= 20 },
+  level_30:       { name: 'Легенда',              desc: 'Досягни 30 рівня',                   icon: '💫',  condition: s => s.player.level >= 30 },
+  explorer:       { name: 'Дослідник',            desc: 'Відвідай 10 локацій',                icon: '🗺️',  condition: s => Object.keys(s.stats.visitedLocations).length >= 10 },
+  cartographer:   { name: 'Картограф',            desc: 'Відвідай 20 локацій',                icon: '📖',  condition: s => Object.keys(s.stats.visitedLocations).length >= 20 },
+  world_traveler: { name: 'Мандрівник світу',     desc: 'Відвідай 30 локацій',                icon: '🌍',  condition: s => Object.keys(s.stats.visitedLocations).length >= 30 },
+  collector:      { name: 'Колекціонер',          desc: 'Збери 10 матеріалів',                icon: '📦',  condition: s => s.stats.totalMaterialsCollected >= 10 },
+  hoarder:        { name: 'Плюндрувач',           desc: 'Збери 100 матеріалів',               icon: '🏺',  condition: s => s.stats.totalMaterialsCollected >= 100 },
+  first_craft:    { name: 'Алхімік-початківець',  desc: 'Звари перше зілля',                  icon: '🧪',  condition: s => s.stats.potionsBrewed >= 1 },
+  alchemist:      { name: 'Алхімік',              desc: 'Звари 20 зіль',                      icon: '⚗️',  condition: s => s.stats.potionsBrewed >= 20 },
+  armed:          { name: 'Озброєний',            desc: 'Купи першу зброю',                   icon: '⚔️',  condition: s => s.stats.weaponsBought >= 1 },
+  legendary:      { name: 'Легендарний',          desc: 'Купи вогняний меч',                  icon: '🔥',  condition: s => s.player.weapon === 'flame' },
+  armored:        { name: 'Захищений',            desc: 'Май повне спорядження',              icon: '🛡️',  condition: s => s.player.armor.head && s.player.armor.torso && s.player.armor.pants && s.player.armor.boots },
+  full_plate:     { name: 'Лицар',                desc: 'Май повне спорядження 3+ рівня',     icon: '🏰',  condition: s => {
+    const slots = ['head','torso','pants','boots'];
+    return slots.every(slot => { const id = s.player.armor[slot]; return id && ARMORS[id] && ARMORS[id].tier >= 3; });
+  }},
+  boss_slayer:    { name: 'Босо-вбивця',          desc: 'Переможи міні-боса',                 icon: '👑',  condition: s => Object.keys(s.stats.bossesKilled).length >= 1 },
+  region_master:  { name: 'Володар регіонів',     desc: 'Переможи 5 міні-босів',              icon: '🏆',  condition: s => Object.keys(s.stats.bossesKilled).length >= 5 },
+  daily_hero:     { name: 'Герой дня',            desc: 'Пройди щоденний виклик',             icon: '📅',  condition: s => s.stats.dailyCompleted >= 1 },
+  survivor:       { name: 'Вижив',                desc: 'Померни 5 разів',                    icon: '💀',  condition: s => s.stats.deaths >= 5 },
+  rich_adventurer:{ name: 'Шукач пригод',         desc: 'Отримай 10000 XP загалом',           icon: '🌟',  condition: s => s.stats.totalXpEarned >= 10000 },
 };
 
 const LOCATIONS = {
@@ -187,7 +425,7 @@ const LOCATIONS = {
   small_cave:       { name: 'Мала печера',      emoji: '🕳️', type: 'wild', enemies: ['snake', 'spider'], links: ['wheat_field', 'forest_edge', 'dark_forest'], desc: 'Вогка печера з дивними звуками.' },
   dark_forest:      { name: 'Темний ліс',       emoji: '🌳', type: 'wild', enemies: ['spider', 'goblin'], links: ['forest_edge', 'small_cave', 'enchanted_grove', 'forest_village'], desc: 'Сонце ледве пробивається крізь крони.' },
   enchanted_grove:  { name: 'Зачарований гай',  emoji: '🌸', type: 'wild', enemies: ['spider', 'goblin'], links: ['dark_forest', 'forest_village'], desc: 'Тут відчувається магія...' },
-  forest_village:   { name: 'Лісове село',      emoji: '🛖', type: 'settlement', shopTier: 2, links: ['dark_forest', 'enchanted_grove', 'bandit_camp', 'mountain_path'], desc: 'Лісові мешканці раді подорожнім.' },
+  forest_village:   { name: 'Лісове село',      emoji: '🛖', type: 'settlement', shopTier: 2, links: ['dark_forest', 'enchanted_grove', 'bandit_camp', 'mountain_path'], desc: 'Лісові мешканці раді подорожнім. Тут зупиняється караван.' },
   bandit_camp:      { name: 'Бандитський табір', emoji: '🏚️', type: 'wild', enemies: ['goblin', 'bandit'], links: ['forest_village', 'bloody_ravine', 'mountain_path'], desc: 'Тут живуть розбійники.' },
   bloody_ravine:    { name: 'Кривавий яр',      emoji: '🩸', type: 'wild', enemies: ['bandit', 'wolf'], links: ['bandit_camp', 'border_town'], desc: 'Земля тут червона від крові.' },
   mountain_path:    { name: 'Гірська стежка',   emoji: '🏔️', type: 'wild', enemies: ['wolf', 'bandit'], links: ['forest_village', 'bandit_camp', 'border_town', 'mountain_pass'], desc: 'Вузька стежка над прірвою.' },
@@ -199,7 +437,7 @@ const LOCATIONS = {
   deep_cave:        { name: 'Глибока печера',   emoji: '🕳️', type: 'wild', enemies: ['troll', 'spider'], links: ['mountain_pass', 'ancient_mines', 'wasteland'], desc: 'Глибини, де живе темрява.' },
   wasteland:        { name: 'Пустка',           emoji: '🏜️', type: 'wild', enemies: ['scorpion', 'bandit_leader'], links: ['mountain_pass', 'deep_cave', 'ruined_city', 'fortress'], desc: 'Порожні землі під пекучим сонцем.' },
   ruined_city:      { name: 'Зруйноване місто', emoji: '🏚️', type: 'wild', enemies: ['zombie', 'bandit_leader'], links: ['wasteland', 'cursed_graveyard', 'fortress', 'ruins'], desc: 'Колись величне місто, тепер руїни.' },
-  fortress:         { name: 'Фортеця',          emoji: '🏯', type: 'settlement', shopTier: 3, links: ['wasteland', 'ruined_city', 'volcanic_lands'], desc: 'Могутня фортеця на кордоні пекла.' },
+  fortress:         { name: 'Фортеця',          emoji: '🏯', type: 'settlement', shopTier: 3, links: ['wasteland', 'ruined_city', 'volcanic_lands'], desc: 'Могутня фортеця на кордоні пекла. Тут зупиняється караван.' },
   volcanic_lands:   { name: 'Вулканічні землі', emoji: '🌋', type: 'wild', enemies: ['ogre', 'troll'], links: ['fortress', 'ruins', 'swamp', 'obsidian_mines'], desc: 'Повітря тут гаряче й сірчане.' },
   ruins:            { name: 'Стародавні руїни', emoji: '🏛️', type: 'wild', enemies: ['ghost', 'ogre'], links: ['ruined_city', 'volcanic_lands', 'swamp'], desc: 'Залишки давньої цивілізації.' },
   obsidian_mines:   { name: 'Обсидіанові шахти',emoji: '🖤', type: 'wild', enemies: ['skeleton', 'troll'], links: ['volcanic_lands', 'dark_gorge'], desc: 'Шахти з чорного каменю.' },
@@ -209,12 +447,11 @@ const LOCATIONS = {
   icy_peaks:        { name: 'Крижані піки',     emoji: '❄️', type: 'wild', enemies: ['alien', 'troll'], links: ['eastern_city', 'chaos_plains'], desc: 'Вічний лід і істоти не з цього світу.' },
   chaos_plains:     { name: 'Плато Хаосу',      emoji: '🌀', type: 'wild', enemies: ['alien', 'demon'], links: ['dark_gorge', 'icy_peaks', 'dragon_lair', 'abandoned_temple'], desc: 'Реальність тут викривлена.' },
   abandoned_temple: { name: 'Покинутий храм',   emoji: '🏛️', type: 'wild', enemies: ['demon', 'ghost'], links: ['chaos_plains', 'dragon_lair'], desc: 'Храм забутого божества.' },
-  dragon_lair:      { name: 'Лігво дракона',    emoji: '🐉', type: 'wild', enemies: ['dragon', 'ogre'], links: ['chaos_plains', 'abandoned_temple', 'shadow_throne', 'void_abyss'], desc: 'Тут живе найдавніший дракон.' },
+  dragon_lair:      { name: 'Лігво дракона',    emoji: '🐉', type: 'wild', enemies: ['ogre'], links: ['chaos_plains', 'abandoned_temple', 'shadow_throne', 'void_abyss'], desc: 'Тут живе найдавніший дракон.' },
   shadow_throne:    { name: 'Тронна зала',      emoji: '👑', type: 'settlement', shopTier: 4, links: ['dragon_lair'], desc: 'Останній оплот перед безоднею.' },
-  void_abyss:       { name: 'Безодня Порожнечі',emoji: '🕳️', type: 'wild', enemies: ['demon', 'dragon'], links: ['dragon_lair'], desc: 'Кінець всього сущого. Тут чекає фінальний бій.' },
+  void_abyss:       { name: 'Безодня Порожнечі',emoji: '🕳️', type: 'wild', enemies: ['demon'], links: ['dragon_lair'], desc: 'Кінець всього сущого. Тут чекає фінальний бій.' },
 };
 
-// Координати для карти світу
 const LOCATION_COORDS = {
   village_start: [250, 30],
   wheat_field: [120, 80],
@@ -262,6 +499,8 @@ const REGIONS = {
   dragon_lair: 'Кінець', shadow_throne: 'Кінець', void_abyss: 'Кінець',
 };
 
+const CARAVAN_LOCATIONS = ['forest_village', 'fortress'];
+
 // ============================================================
 // СТАН ГРИ
 // ============================================================
@@ -271,24 +510,89 @@ let state = null;
 function newGame() {
   state = {
     player: {
+      class: null,
       level: 1, xp: 0, hp: 50, gold: 50,
       weapon: null,
       armor: { head: null, torso: null, pants: null, boots: null },
       belt: {},
+      materials: {},
+      herbs: {},
+      stats: { str: 0, dex: 0, end: 0 },
+      statPoints: 0,
+      questsActive: {},
+      questsCompleted: {},
+      achievements: {},
       location: 'village_start',
     },
     history: [],
     combat: null,
     shops: {},
-    screen: 'location',
+    screen: 'classSelect',
     shopId: null,
     victory: false,
+    stats: {
+      totalKills: 0,
+      enemyKills: {},
+      regionKills: {},
+      totalMaterialsCollected: 0,
+      potionsBrewed: 0,
+      weaponsBought: 0,
+      visitedLocations: { village_start: true },
+      bossesKilled: {},
+      deaths: 0,
+      totalXpEarned: 0,
+      dailyCompleted: 0,
+    },
+    daily: null,
   };
   save();
 }
 
 function save() {
-  try { localStorage.setItem('rpg_save_v1', JSON.stringify(state)); } catch(e) {}
+  try {
+    checkAchievements();
+    localStorage.setItem('rpg_save_v1', JSON.stringify(state));
+  } catch(e) {}
+}
+
+function migrateState() {
+  const p = state.player;
+
+  // Старі збереження → дефолтний клас
+  if (p.class === undefined) p.class = 'warrior';
+  if (!p.stats) p.stats = { str: 0, dex: 0, end: 0 };
+  if (typeof p.statPoints !== 'number') p.statPoints = 0;
+  if (!p.materials) p.materials = {};
+  if (!p.herbs) p.herbs = {};
+  if (!p.questsActive) p.questsActive = {};
+  if (!p.questsCompleted) p.questsCompleted = {};
+  if (!p.achievements) p.achievements = {};
+  if (!p.belt) p.belt = {};
+  if (!p.armor) p.armor = { head: null, torso: null, pants: null, boots: null };
+
+  if (!state.stats) state.stats = {
+    totalKills: 0, enemyKills: {}, regionKills: {},
+    totalMaterialsCollected: 0, potionsBrewed: 0, weaponsBought: 0,
+    visitedLocations: {}, bossesKilled: {}, deaths: 0,
+    totalXpEarned: 0, dailyCompleted: 0,
+  };
+  if (!state.stats.enemyKills) state.stats.enemyKills = {};
+  if (!state.stats.regionKills) state.stats.regionKills = {};
+  if (!state.stats.visitedLocations) state.stats.visitedLocations = {};
+  if (!state.stats.bossesKilled) state.stats.bossesKilled = {};
+  if (typeof state.stats.totalKills !== 'number') state.stats.totalKills = 0;
+  if (typeof state.stats.totalMaterialsCollected !== 'number') state.stats.totalMaterialsCollected = 0;
+  if (typeof state.stats.potionsBrewed !== 'number') state.stats.potionsBrewed = 0;
+  if (typeof state.stats.weaponsBought !== 'number') state.stats.weaponsBought = 0;
+  if (typeof state.stats.deaths !== 'number') state.stats.deaths = 0;
+  if (typeof state.stats.totalXpEarned !== 'number') state.stats.totalXpEarned = 0;
+  if (typeof state.stats.dailyCompleted !== 'number') state.stats.dailyCompleted = 0;
+
+  if (!Array.isArray(state.history)) state.history = [];
+  if (!state.shops) state.shops = {};
+  if (state.daily === undefined) state.daily = null;
+
+  state.stats.visitedLocations[p.location] = true;
 }
 
 function load() {
@@ -298,10 +602,7 @@ function load() {
     const parsed = JSON.parse(s);
     if (!parsed || !parsed.player) return false;
     state = parsed;
-    if (!state.shops) state.shops = {};
-    if (!state.player.belt) state.player.belt = {};
-    if (!state.player.armor) state.player.armor = { head: null, torso: null, pants: null, boots: null };
-    if (!Array.isArray(state.history)) state.history = [];
+    migrateState();
     return true;
   } catch(e) { return false; }
 }
@@ -310,10 +611,23 @@ function load() {
 // ДОПОМІЖНІ ФУНКЦІЇ
 // ============================================================
 
-function getMaxHp() { return 50 + (state.player.level - 1) * 8; }
+function getMaxHp() {
+  const cls = CLASSES[state.player.class];
+  const base = 50 + (state.player.level - 1) * 8;
+  const endBonus = (state.player.stats?.end || 0) * 8;
+  return base + (cls?.bonusHp || 0) + endBonus;
+}
 function getBeltSize() { return 3 + Math.floor(state.player.level / 5); }
-function getBaseAtk() { return 5 + (state.player.level - 1); }
-function getBaseDef() { return Math.floor((state.player.level - 1) / 2); }
+function getBaseAtk() {
+  const base = 5 + (state.player.level - 1);
+  const strBonus = (state.player.stats?.str || 0) * 2;
+  return base + strBonus;
+}
+function getBaseDef() {
+  const base = Math.floor((state.player.level - 1) / 2);
+  const cls = CLASSES[state.player.class];
+  return base + (cls?.bonusDef || 0);
+}
 function getPlayerAtk() {
   const w = state.player.weapon ? WEAPONS[state.player.weapon] : null;
   return getBaseAtk() + (w ? w.atk : 0);
@@ -325,6 +639,20 @@ function getPlayerDef() {
     if (id && ARMORS[id]) d += ARMORS[id].def;
   }
   return d;
+}
+function getPlayerCritChance() {
+  const cls = CLASSES[state.player.class];
+  const dexBonus = (state.player.stats?.dex || 0) * 3;
+  return 5 + (cls?.bonusCrit || 0) + dexBonus;
+}
+function getPlayerDodgeChance() {
+  const cls = CLASSES[state.player.class];
+  const dexBonus = (state.player.stats?.dex || 0) * 2;
+  return 3 + (cls?.bonusDodge || 0) + dexBonus;
+}
+function getPotionBonus() {
+  const cls = CLASSES[state.player.class];
+  return cls?.potionBonus || 0;
 }
 function xpToNext() { return state.player.level * 25; }
 function beltTotal() {
@@ -352,6 +680,179 @@ function getDangerColor(danger) {
   return '#b71c1c';
 }
 
+function showToast(msg, type) {
+  const toast = document.createElement('div');
+  toast.className = 'toast' + (type ? ' ' + type : '');
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.3s';
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 2200);
+}
+
+// ============================================================
+// АЧІВКИ / КВЕСТИ / РІВНІ
+// ============================================================
+
+function checkAchievements() {
+  if (!state || !state.player || !state.player.achievements) return;
+  for (const id in ACHIEVEMENTS) {
+    if (state.player.achievements[id]) continue;
+    try {
+      if (ACHIEVEMENTS[id].condition(state)) {
+        state.player.achievements[id] = Date.now();
+        showToast(`🏆 Досягнення: ${ACHIEVEMENTS[id].name}`, 'achievement');
+      }
+    } catch(e) {}
+  }
+}
+
+function checkLevelUp() {
+  while (state.player.xp >= xpToNext()) {
+    state.player.xp -= xpToNext();
+    state.player.level++;
+    state.player.statPoints = (state.player.statPoints || 0) + 1;
+    state.player.hp = getMaxHp();
+  }
+}
+
+function addXp(amount) {
+  state.player.xp += amount;
+  state.stats.totalXpEarned += amount;
+  checkLevelUp();
+}
+
+function addGold(amount) {
+  state.player.gold += amount;
+}
+
+function autoActivateQuests() {
+  const region = REGIONS[state.player.location];
+  const newOnes = [];
+  for (const qid in QUESTS) {
+    const q = QUESTS[qid];
+    if (q.region !== region) continue;
+    if (state.player.questsCompleted[qid]) continue;
+    if (state.player.questsActive[qid] !== undefined) continue;
+    state.player.questsActive[qid] = 0;
+    newOnes.push(q.title);
+  }
+  if (newOnes.length > 0) {
+    showToast(`📜 Нові квести: ${newOnes.join(', ')}`);
+  }
+}
+
+function trackKill(enemyId) {
+  state.stats.totalKills++;
+  state.stats.enemyKills[enemyId] = (state.stats.enemyKills[enemyId] || 0) + 1;
+
+  for (const qid in state.player.questsActive) {
+    const q = QUESTS[qid];
+    if (!q) continue;
+    if (q.type === 'kill' && q.target === enemyId) {
+      state.player.questsActive[qid]++;
+      if (state.player.questsActive[qid] >= q.count) {
+        completeQuest(qid);
+      }
+    }
+  }
+}
+
+function trackRegionKill() {
+  const region = REGIONS[state.player.location];
+  state.stats.regionKills[region] = (state.stats.regionKills[region] || 0) + 1;
+}
+
+function completeQuest(qid) {
+  const q = QUESTS[qid];
+  state.player.questsCompleted[qid] = Date.now();
+  delete state.player.questsActive[qid];
+  addGold(q.reward.gold);
+  addXp(q.reward.xp);
+  showToast(`✅ Квест виконано: ${q.title} (+${q.reward.gold}💰 +${q.reward.xp}✨)`, 'success');
+}
+
+// ============================================================
+// DAILY CHALLENGE
+// ============================================================
+
+function checkDaily() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!state.daily || state.daily.date !== today) {
+    const wildLocs = Object.keys(LOCATIONS).filter(id => LOCATIONS[id].type === 'wild' && LOCATIONS[id].enemies && LOCATIONS[id].enemies.length > 0);
+    const locId = wildLocs[Math.floor(Math.random() * wildLocs.length)];
+    state.daily = { date: today, locId, completed: false };
+    save();
+  }
+}
+
+function getDailyBossStats() {
+  const lvl = state.player.level;
+  return {
+    hp: 50 + lvl * 12,
+    atk: 6 + lvl * 2,
+    def: 1 + Math.floor(lvl / 2),
+    xp: 50 + lvl * 20,
+    gold: [50 + lvl * 20, 100 + lvl * 40],
+  };
+}
+
+function updateDailyBossEnemy() {
+  if (!state.daily) return;
+  const loc = LOCATIONS[state.daily.locId];
+  const stats = getDailyBossStats();
+  ENEMIES.daily_boss = {
+    name: `Бос дня — ${loc.name}`,
+    emoji: '👑',
+    hp: stats.hp,
+    atk: stats.atk,
+    def: stats.def,
+    xp: stats.xp,
+    gold: stats.gold,
+    isBoss: true,
+    isDaily: true,
+    ability: {
+      double: { chance: 0.25 },
+      poison: { chance: 0.3, dmg: 4 + Math.floor(state.player.level / 3), turns: 3 },
+    },
+  };
+}
+
+function startDailyChallenge() {
+  if (!state.daily || state.daily.completed) return;
+  if (state.player.location !== state.daily.locId) return;
+  updateDailyBossEnemy();
+  startCombat('daily_boss');
+}
+
+// ============================================================
+// КЛАСИ
+// ============================================================
+
+function selectClass(id) {
+  if (!CLASSES[id]) return;
+  state.player.class = id;
+  state.player.hp = getMaxHp();
+  state.screen = 'location';
+  autoActivateQuests();
+  save();
+  renderMain();
+}
+
+function addStat(sid) {
+  if (state.player.statPoints <= 0) return;
+  if (!STAT_INFO[sid]) return;
+  const oldMax = getMaxHp();
+  state.player.stats[sid] = (state.player.stats[sid] || 0) + 1;
+  state.player.statPoints--;
+  const newMax = getMaxHp();
+  state.player.hp += (newMax - oldMax);
+  save();
+  renderMain();
+}
+
 // ============================================================
 // РЕНДЕР
 // ============================================================
@@ -372,11 +873,39 @@ function renderMain() {
   renderHud();
   const main = document.getElementById('main');
   if (state.victory) { renderVictory(main); return; }
+  if (state.screen === 'classSelect') { renderClassSelect(main); return; }
   if (state.combat) { renderCombat(main); return; }
   if (state.screen === 'shop' && state.shopId) { renderShop(main); return; }
   if (state.screen === 'character') { renderCharacter(main); return; }
   if (state.screen === 'map') { renderMap(main); return; }
+  if (state.screen === 'menu') { renderMenu(main); return; }
+  if (state.screen === 'quests') { renderQuests(main); return; }
+  if (state.screen === 'crafting') { renderCrafting(main); return; }
+  if (state.screen === 'achievements') { renderAchievements(main); return; }
+  if (state.screen === 'admin') { renderAdmin(main); return; }
+  if (state.screen === 'caravan') { renderCaravan(main); return; }
   renderLocation(main);
+}
+
+function renderClassSelect(main) {
+  let html = `<h2>⚔️ Обери свій шлях</h2>
+    <p class="small-text">Клас визначає стиль гри. Обрати можна лише один раз.</p>`;
+  for (const id in CLASSES) {
+    const c = CLASSES[id];
+    html += `
+      <div class="travel-card" onclick="selectClass('${id}')" style="border-left-color:#f9a825;">
+        <div class="travel-row">
+          <span class="travel-icon" style="font-size:28px;">${c.emoji}</span>
+          <div class="travel-body">
+            <div class="travel-name">${esc(c.name)}</div>
+            <div class="travel-meta">${esc(c.desc)}</div>
+          </div>
+          <span class="travel-arrow">▶</span>
+        </div>
+      </div>
+    `;
+  }
+  main.innerHTML = html;
 }
 
 function renderLocation(main) {
@@ -391,32 +920,42 @@ function renderLocation(main) {
       <span class="region-badge">${esc(region)}</span>
     </div>
     <p class="small-text" style="margin:6px 0;">${esc(loc.desc)}</p>
-    <div class="bar"><div class="bar-fill hp-fill" style="width:${(p.hp/maxHp)*100}%"></div><div class="bar-text">HP ${p.hp}/${maxHp}</div></div>
+    <div class="bar"><div class="bar-fill hp-fill" style="width:${Math.max(0,(p.hp/maxHp)*100)}%"></div><div class="bar-text">HP ${p.hp}/${maxHp}</div></div>
     <div class="bar"><div class="bar-fill xp-fill" style="width:${(p.xp/xpToNext())*100}%"></div><div class="bar-text">XP ${p.xp}/${xpToNext()}</div></div>
   `;
 
-  // Кнопка "Назад"
+  // Назад
   if (state.history.length > 0) {
     const backId = state.history[state.history.length - 1];
     const backLoc = LOCATIONS[backId];
     html += `<button class="btn blu back-btn" onclick="goBack()">⬅️ Назад до: ${backLoc.emoji} ${esc(backLoc.name)}</button>`;
   }
 
-  // Дії в залежності від типу
+  // Дії
   if (loc.type === 'settlement') {
     html += `<h3>🏪 Місто</h3>`;
     html += `<button class="btn grn" onclick="openShop()">🛒 Крамниця (рівень ${loc.shopTier})</button>`;
     html += `<button class="btn blu" onclick="rest()">🛏️ Відпочити</button>`;
+    if (CARAVAN_LOCATIONS.includes(p.location)) {
+      html += `<button class="btn warn" onclick="openCaravan()">🐪 Караван</button>`;
+    }
   } else {
     html += `<h3>⚔️ Дика місцевість</h3>`;
     html += `<button class="btn" onclick="explore()">🔍 Дослідити</button>`;
+    html += `<button class="btn grn small" onclick="searchHerbs()">🌿 Пошукати трави</button>`;
+
+    // Daily challenge button
+    if (state.daily && state.daily.locId === p.location && !state.daily.completed) {
+      html += `<button class="btn warn" onclick="startDailyChallenge()">📅 Щоденний виклик</button>`;
+    }
   }
 
   // Навігація
   html += `<h3>🧭 Навігація</h3>`;
   html += `<button class="btn warn" onclick="openMap()" style="width:100%;">🗺️ Відкрити карту світу</button>`;
+  html += `<button class="btn blu" onclick="openMenu()" style="width:100%;">📋 Меню</button>`;
 
-  // Куди піти — покращені картки
+  // Куди піти
   html += `<h3>🚶 Куди піти</h3>`;
   const links = loc.links.map(id => ({ id, loc: LOCATIONS[id] }));
   links.sort((a, b) => {
@@ -435,12 +974,13 @@ function renderLocation(main) {
     const meta = isSettlement
       ? `<span style="color:#69f0ae;">🏪 Місто</span>`
       : `<span style="color:${dangerColor};">⚔️ Небезпека ${danger}</span> <span style="margin-left:6px;">${enemies}</span>`;
+    const dailyHere = state.daily && state.daily.locId === id && !state.daily.completed;
     html += `
       <div class="travel-card ${isSettlement ? 'shop' : 'wild'}" onclick="travel('${id}')">
         <div class="travel-row">
           <span class="travel-icon">${linkLoc.emoji}</span>
           <div class="travel-body">
-            <div class="travel-name">${esc(linkLoc.name)}</div>
+            <div class="travel-name">${esc(linkLoc.name)}${dailyHere ? '<span class="daily-badge">📅 Daily</span>' : ''}</div>
             <div class="travel-meta">${meta}</div>
           </div>
           <span class="travel-arrow">▶</span>
@@ -448,11 +988,6 @@ function renderLocation(main) {
       </div>
     `;
   }
-
-  // Персонаж
-  html += `<h3>👤 Персонаж</h3>`;
-  html += `<button class="btn blu" onclick="openCharacter()">👤 Профіль</button>`;
-  html += `<button class="btn small sec" onclick="manualSave()">💾 Зберегти</button>`;
 
   main.innerHTML = html;
 }
@@ -465,12 +1000,34 @@ function renderCombat(main) {
   const enemyHpPct = Math.max(0, (c.enemyHp / c.enemyMaxHp) * 100);
   const playerHpPct = Math.max(0, (p.hp / maxHp) * 100);
 
+  let badges = '';
+  if (e.isDaily) badges += '<span class="daily-badge">📅 Daily</span>';
+  else if (e.isBoss) badges += '<span class="boss-badge">👑 Бос</span>';
+
+  // Статуси
+  let playerStatus = '';
+  if (c.playerStatuses) {
+    if (c.playerStatuses.poison) playerStatus += `<span class="status-badge">☠️ ${c.playerStatuses.poison.turns}</span>`;
+    if (c.playerStatuses.bleed) playerStatus += `<span class="status-badge">🩸 ${c.playerStatuses.bleed.turns}</span>`;
+    if (c.playerStatuses.stun) playerStatus += `<span class="status-badge">😵 ${c.playerStatuses.stun.turns}</span>`;
+  }
+  let enemyStatus = '';
+  if (c.enemyStatuses) {
+    if (c.enemyStatuses.poison) enemyStatus += `<span class="status-badge">☠️ ${c.enemyStatuses.poison.turns}</span>`;
+    if (c.enemyStatuses.bleed) enemyStatus += `<span class="status-badge">🩸 ${c.enemyStatuses.bleed.turns}</span>`;
+    if (c.enemyStatuses.stun) enemyStatus += `<span class="status-badge">😵 ${c.enemyStatuses.stun.turns}</span>`;
+  }
+
   let html = `
-    <h2 class="center">${e.emoji} ${esc(e.name)}</h2>
-    <div class="enemy">${e.emoji}</div>
+    <h2 class="center">${esc(e.name)}${badges}</h2>
+    <div class="enemy-wrap">
+      <div class="enemy">${e.emoji}</div>
+    </div>
+    ${enemyStatus ? `<div class="center small-text">${enemyStatus}</div>` : ''}
     <div class="bar"><div class="bar-fill hp-fill" style="width:${enemyHpPct}%"></div><div class="bar-text">${Math.max(0,c.enemyHp)}/${c.enemyMaxHp}</div></div>
+    ${playerStatus ? `<div class="center small-text">${playerStatus}</div>` : ''}
     <div class="bar"><div class="bar-fill hp-fill" style="width:${playerHpPct}%"></div><div class="bar-text">Ти: ${p.hp}/${maxHp}</div></div>
-    <div class="log" id="combat-log">${c.log.slice(-6).map(l => `<div>${l}</div>`).join('')}</div>
+    <div class="log" id="combat-log">${c.log.slice(-8).map(l => `<div>${l}</div>`).join('')}</div>
   `;
 
   if (c.status === 'active') {
@@ -504,10 +1061,8 @@ function renderMap(main) {
   const reachable = new Set(currentLoc.links);
 
   const W = 500, H = 700;
-
   let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;">`;
 
-  // Ребра
   const drawn = new Set();
   for (const id in LOCATIONS) {
     const l = LOCATIONS[id];
@@ -522,28 +1077,21 @@ function renderMap(main) {
     }
   }
 
-  // Вузли
   for (const id in LOCATIONS) {
     const l = LOCATIONS[id];
     const [x, y] = LOCATION_COORDS[id];
     const isCurrent = id === current;
     const isReachable = reachable.has(id);
     const showName = isCurrent || isReachable;
+    const isDailyLoc = state.daily && state.daily.locId === id && !state.daily.completed;
 
-    let fill = '#1a1a2e';
-    let stroke = '#333';
-    let opacity = 0.45;
-    let r = 14;
-
-    if (isCurrent) {
-      fill = '#e94560'; stroke = '#fff'; opacity = 1; r = 16;
-    } else if (isReachable) {
-      fill = '#2e7d32'; stroke = '#69f0ae'; opacity = 1; r = 15;
-    }
+    let fill = '#1a1a2e', stroke = '#333', opacity = 0.45, r = 14;
+    if (isCurrent) { fill = '#e94560'; stroke = '#fff'; opacity = 1; r = 16; }
+    else if (isReachable) { fill = '#2e7d32'; stroke = '#69f0ae'; opacity = 1; r = 15; }
 
     const click = isReachable ? `onclick="travel('${id}')"` : '';
     const cursor = isReachable ? 'pointer' : 'default';
-    const title = `${l.name}${isCurrent ? ' (ти тут)' : ''}`;
+    const title = `${l.name}${isCurrent ? ' (ти тут)' : ''}${isDailyLoc ? ' 📅' : ''}`;
 
     svg += `<g ${click} style="cursor:${cursor};opacity:${opacity};">
       <title>${esc(title)}</title>
@@ -555,26 +1103,208 @@ function renderMap(main) {
 
     svg += `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" style="pointer-events:none;">${l.emoji}</text>`;
 
+    if (isDailyLoc) {
+      svg += `<circle cx="${x+r-2}" cy="${y-r+2}" r="5" fill="#f9a825" stroke="#fff" stroke-width="1"/>`;
+    }
+
     if (showName) {
       const shortName = l.name.length > 16 ? l.name.slice(0, 15) + '…' : l.name;
       svg += `<text x="${x}" y="${y + r + 10}" text-anchor="middle" font-size="9" fill="${isCurrent ? '#ff6b6b' : '#69f0ae'}" style="pointer-events:none;font-weight:bold;">${esc(shortName)}</text>`;
     }
     svg += `</g>`;
   }
-
   svg += `</svg>`;
+
+  let dailyInfo = '';
+  if (state.daily && !state.daily.completed) {
+    const dl = LOCATIONS[state.daily.locId];
+    dailyInfo = `<div class="card"><div class="card-title">📅 Щоденний виклик</div><div>Локація: ${dl.emoji} ${esc(dl.name)}</div><div class="small-text">Переможи боса дня — отримай нагороду!</div></div>`;
+  }
 
   main.innerHTML = `
     <h2>🗺️ Карта світу</h2>
     <p class="small-text">Ти зараз у: <b>${currentLoc.emoji} ${esc(currentLoc.name)}</b></p>
+    ${dailyInfo}
     <div class="legend">
       <div class="legend-item"><span class="legend-dot" style="background:#e94560;"></span>Ти тут</div>
       <div class="legend-item"><span class="legend-dot" style="background:#2e7d32;"></span>Можна піти</div>
       <div class="legend-item"><span class="legend-dot" style="background:#1a1a2e;border:1px solid #333;"></span>Недосяжно</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#f9a825;"></span>Daily</div>
     </div>
     <div class="map-container">${svg}</div>
     <button class="btn sec" onclick="backToLocation()">⬅️ Закрити карту</button>
   `;
+}
+
+function renderMenu(main) {
+  const unlockedAch = Object.keys(state.player.achievements).length;
+  const totalAch = Object.keys(ACHIEVEMENTS).length;
+  const activeQuests = Object.keys(state.player.questsActive).length;
+  const completedQuests = Object.keys(state.player.questsCompleted).length;
+
+  main.innerHTML = `
+    <h2>📋 Меню</h2>
+    <button class="btn blu" onclick="openCharacter()" style="width:100%;">👤 Профіль</button>
+    <button class="btn blu" onclick="openQuests()" style="width:100%;">📜 Квести (${activeQuests} актив., ${completedQuests} вик.)</button>
+    <button class="btn blu" onclick="openCrafting()" style="width:100%;">🧪 Алхімія</button>
+    <button class="btn blu" onclick="openAchievements()" style="width:100%;">🏆 Досягнення (${unlockedAch}/${totalAch})</button>
+    <button class="btn warn" onclick="manualSave()" style="width:100%;">💾 Зберегти</button>
+    <button class="btn sec" onclick="backToLocation()" style="width:100%;">⬅️ Назад</button>
+  `;
+}
+
+function renderQuests(main) {
+  let html = `<h2>📜 Квести</h2>`;
+
+  html += `<h3>Активні</h3>`;
+  const activeIds = Object.keys(state.player.questsActive);
+  if (activeIds.length === 0) {
+    html += `<p class="small-text">Немає активних квестів. Подорожуй регіонами, щоб отримати нові.</p>`;
+  } else {
+    for (const qid of activeIds) {
+      const q = QUESTS[qid];
+      const prog = state.player.questsActive[qid];
+      const pct = Math.min(100, (prog / q.count) * 100);
+      html += `<div class="card">
+        <div class="card-title">${esc(q.title)}</div>
+        <div class="small-text">${esc(q.desc)}</div>
+        <div class="bar" style="margin-top:6px;"><div class="bar-fill xp-fill" style="width:${pct}%"></div><div class="bar-text">${prog}/${q.count}</div></div>
+        <div class="small-text">Нагорода: ${q.reward.gold}💰 + ${q.reward.xp}✨</div>
+      </div>`;
+    }
+  }
+
+  html += `<h3>Виконані</h3>`;
+  const compIds = Object.keys(state.player.questsCompleted);
+  if (compIds.length === 0) {
+    html += `<p class="small-text">Ще жодного квесту не виконано.</p>`;
+  } else {
+    for (const qid of compIds) {
+      const q = QUESTS[qid];
+      html += `<div class="item"><div class="info">✅ ${esc(q.title)}</div></div>`;
+    }
+  }
+
+  html += `<button class="btn sec" onclick="openMenu()">⬅️ Назад</button>`;
+  main.innerHTML = html;
+}
+
+function renderCrafting(main) {
+  const p = state.player;
+  let html = `<h2>🧪 Алхімія</h2>`;
+
+  html += `<h3>🌿 Трави (${Object.values(p.herbs).reduce((a,b)=>a+b,0)})</h3>`;
+  const herbKeys = Object.keys(HERBS);
+  const hasHerbs = herbKeys.some(k => (p.herbs[k] || 0) > 0);
+  if (!hasHerbs) {
+    html += `<p class="small-text">Немає трав. Шукай їх на диких локаціях!</p>`;
+  } else {
+    for (const k of herbKeys) {
+      const c = p.herbs[k] || 0;
+      if (c <= 0) continue;
+      html += `<div class="item"><div class="info">${HERBS[k].emoji} ${esc(HERBS[k].name)}</div><span class="price">×${c}</span></div>`;
+    }
+  }
+
+  html += `<h3>📜 Рецепти</h3>`;
+  for (const rid in RECIPES) {
+    const recipe = RECIPES[rid];
+    const result = HEALS[recipe.result];
+    const canBrew = Object.entries(recipe.ingredients).every(([k, v]) => (p.herbs[k] || 0) >= v);
+    const beltFull = beltTotal() >= getBeltSize();
+
+    const ingredients = Object.entries(recipe.ingredients).map(([k, v]) => {
+      const have = p.herbs[k] || 0;
+      const ok = have >= v;
+      return `<span style="color:${ok ? '#69f0ae' : '#e94560'}">${HERBS[k].emoji} ${v}/${have}</span>`;
+    }).join(' + ');
+
+    let btn;
+    if (beltFull) btn = `<button class="btn small" disabled>Пояс повний</button>`;
+    else if (!canBrew) btn = `<button class="btn small" disabled>Мало трав</button>`;
+    else btn = `<button class="btn small grn" onclick="brew('${rid}')">Зварити</button>`;
+
+    html += `<div class="card">
+      <div class="card-title">${result.emoji} ${esc(result.name)} <span class="small-text">(+${result.heal} HP)</span></div>
+      <div class="small-text">${ingredients}</div>
+      <div style="margin-top:6px;">${btn}</div>
+    </div>`;
+  }
+
+  html += `<button class="btn sec" onclick="openMenu()">⬅️ Назад</button>`;
+  main.innerHTML = html;
+}
+
+function renderAchievements(main) {
+  const p = state.player;
+  const unlocked = Object.keys(p.achievements).length;
+  const total = Object.keys(ACHIEVEMENTS).length;
+  let html = `<h2>🏆 Досягнення (${unlocked}/${total})</h2>`;
+
+  for (const id in ACHIEVEMENTS) {
+    const ach = ACHIEVEMENTS[id];
+    const isUnlocked = !!p.achievements[id];
+    html += `<div class="item" style="${isUnlocked ? '' : 'opacity:0.45;'}">
+      <div class="info">
+        <div>${ach.icon} <b>${esc(ach.name)}</b> ${isUnlocked ? '✅' : '🔒'}</div>
+        <div class="small-text">${esc(ach.desc)}</div>
+      </div>
+    </div>`;
+  }
+
+  html += `<button class="btn sec" onclick="openMenu()">⬅️ Назад</button>`;
+  main.innerHTML = html;
+}
+
+function renderCaravan(main) {
+  const p = state.player;
+  let html = `<h2>🐪 Караван</h2>
+    <p class="small-text">Скуповує все за 150% ціни. Продає рідкісні товари.</p>`;
+
+  // Materials
+  let matsTotal = 0, matList = '';
+  for (const id in p.materials) {
+    const count = p.materials[id];
+    if (count <= 0) continue;
+    const price = Math.floor(MATERIALS[id].price * 1.5) * count;
+    matsTotal += price;
+    matList += `<div>${MATERIALS[id].emoji} ${esc(MATERIALS[id].name)} ×${count} → ${price}💰</div>`;
+  }
+  html += `<h3>📦 Матеріали (${matsTotal}💰)</h3>`;
+  if (matList) {
+    html += `<div class="card">${matList}</div>`;
+    html += `<button class="btn grn" onclick="sellAllMaterials()">💰 Продати всі матеріали (+${matsTotal}💰)</button>`;
+  } else {
+    html += `<p class="small-text">Немає матеріалів</p>`;
+  }
+
+  // Herbs
+  let herbsTotal = 0, herbList = '';
+  for (const id in p.herbs) {
+    const count = p.herbs[id];
+    if (count <= 0) continue;
+    const price = Math.floor(HERBS[id].price * 1.5) * count;
+    herbsTotal += price;
+    herbList += `<div>${HERBS[id].emoji} ${esc(HERBS[id].name)} ×${count} → ${price}💰</div>`;
+  }
+  html += `<h3>🌿 Трави (${herbsTotal}💰)</h3>`;
+  if (herbList) {
+    html += `<div class="card">${herbList}</div>`;
+    html += `<button class="btn grn" onclick="sellAllHerbs()">💰 Продати всі трави (+${herbsTotal}💰)</button>`;
+  } else {
+    html += `<p class="small-text">Немає трав</p>`;
+  }
+
+  // Special items
+  html += `<h3>🛍️ Рідкісні товари</h3>`;
+  html += `<div class="item">
+    <div class="info"><div><b>🍷 Еліксир життя</b></div><div class="small-text">+500 HP</div></div>
+    <span class="price">500💰</span>
+    <button class="btn small grn" onclick="caravanBuy('mega')">Купити</button>
+  </div>`;
+
+  html += `<button class="btn sec" onclick="backToLocation()">⬅️ Назад</button>`;
+  main.innerHTML = html;
 }
 
 function renderShop(main) {
@@ -659,15 +1389,45 @@ function renderEquipmentMini() {
 
 function renderCharacter(main) {
   const p = state.player;
+  const cls = CLASSES[p.class];
   const maxHp = getMaxHp();
-  let html = `<h2>👤 Профіль</h2>`;
+
+  let html = `<h2>👤 ${cls?.emoji || ''} ${cls ? esc(cls.name) : 'Персонаж'}</h2>`;
+
   html += `<div class="card">
     <div>Рівень: <b>${p.level}</b></div>
     <div>Досвід: ${p.xp} / ${xpToNext()}</div>
     <div>Здоров'я: ${p.hp} / ${maxHp}</div>
     <div>Золото: ${p.gold} 💰</div>
-    <div>Атака: ⚔️ ${getPlayerAtk()} (база ${getBaseAtk()}${p.weapon?` + ${WEAPONS[p.weapon].atk}`:''})</div>
-    <div>Захист: 🛡️ ${getPlayerDef()} (база ${getBaseDef()})</div>
+  </div>`;
+
+  // Stats
+  html += `<h3>📊 Характеристики</h3>`;
+  html += `<div class="card">`;
+  for (const sid in STAT_INFO) {
+    const sinfo = STAT_INFO[sid];
+    const val = p.stats[sid] || 0;
+    const canAdd = p.statPoints > 0;
+    html += `<div class="item" style="background:transparent;padding:4px 0;margin:2px 0;">
+      <div class="info">
+        <div>${sinfo.emoji} ${esc(sinfo.name)}: <b>${val}</b></div>
+        <div class="small-text">${esc(sinfo.desc)}</div>
+      </div>
+      ${canAdd ? `<button class="btn small grn" onclick="addStat('${sid}')">+1</button>` : ''}
+    </div>`;
+  }
+  if (p.statPoints > 0) {
+    html += `<div class="win">✨ Вільно очок: ${p.statPoints}</div>`;
+  }
+  html += `</div>`;
+
+  // Combat stats
+  html += `<div class="card">
+    <div>Атака: ⚔️ <b>${getPlayerAtk()}</b> <span class="small-text">(база ${getBaseAtk()}${p.weapon?` + ${WEAPONS[p.weapon].atk}`:''})</span></div>
+    <div>Захист: 🛡️ <b>${getPlayerDef()}</b> <span class="small-text">(база ${getBaseDef()})</span></div>
+    <div>Крит: 💥 <b>${getPlayerCritChance().toFixed(0)}%</b></div>
+    <div>Ухилення: 💨 <b>${getPlayerDodgeChance().toFixed(0)}%</b></div>
+    ${getPotionBonus() > 0 ? `<div>Бонус зіль: 🧪 <b>+${getPotionBonus()}%</b></div>` : ''}
   </div>`;
 
   html += `<h3>⚔️ Зброя</h3>`;
@@ -689,20 +1449,88 @@ function renderCharacter(main) {
   }
 
   html += `<h3>🧪 Пояс (${beltTotal()}/${getBeltSize()})</h3>`;
-  const keys = Object.keys(p.belt).filter(k => p.belt[k] > 0);
-  if (keys.length === 0) html += `<p class="small-text">Порожньо</p>`;
-  else for (const k of keys) {
+  const beltKeys = Object.keys(p.belt).filter(k => p.belt[k] > 0);
+  if (beltKeys.length === 0) html += `<p class="small-text">Порожньо</p>`;
+  else for (const k of beltKeys) {
     const h = HEALS[k];
     html += `<div class="item"><div class="info">${h.emoji} ${esc(h.name)}</div><span class="price">×${p.belt[k]}</span></div>`;
   }
 
+  html += `<h3>📦 Матеріали (${Object.values(p.materials).reduce((a,b)=>a+b,0)})</h3>`;
+  const matKeys = Object.keys(p.materials).filter(k => p.materials[k] > 0);
+  if (matKeys.length === 0) html += `<p class="small-text">Порожньо</p>`;
+  else for (const k of matKeys) {
+    const m = MATERIALS[k];
+    if (!m) continue;
+    html += `<div class="item"><div class="info">${m.emoji} ${esc(m.name)}</div><span class="price">×${p.materials[k]}</span></div>`;
+  }
+
+  html += `<h3>🌿 Трави (${Object.values(p.herbs).reduce((a,b)=>a+b,0)})</h3>`;
+  const herbKeys = Object.keys(p.herbs).filter(k => p.herbs[k] > 0);
+  if (herbKeys.length === 0) html += `<p class="small-text">Порожньо</p>`;
+  else for (const k of herbKeys) {
+    const h = HERBS[k];
+    html += `<div class="item"><div class="info">${h.emoji} ${esc(h.name)}</div><span class="price">×${p.herbs[k]}</span></div>`;
+  }
+
   html += `<div style="margin-top:12px;">
-    <button class="btn sec" onclick="backToLocation()">⬅️ Назад</button>
+    <button class="btn sec" onclick="openMenu()">⬅️ Меню</button>
     <button class="btn warn" onclick="manualSave()">💾 Зберегти</button>
     <button class="btn" onclick="confirmReset()">🔄 Нова гра</button>
+  </div>
+  <div style="margin-top:8px;">
+    <button class="btn small sec" onclick="openAdmin()">🛠️ Адмін-панель</button>
   </div>`;
 
   main.innerHTML = html;
+}
+
+function renderAdmin(main) {
+  main.innerHTML = `
+    <h2>🛠️ Адмін-панель</h2>
+    <p class="small-text">Читерські функції. Використовуй на свій розсуд.</p>
+
+    <h3>💰 Золото</h3>
+    <button class="btn small" onclick="adminAdd('gold', 100)">+100💰</button>
+    <button class="btn small" onclick="adminAdd('gold', 1000)">+1000💰</button>
+    <button class="btn small" onclick="adminAdd('gold', 10000)">+10000💰</button>
+
+    <h3>✨ Досвід</h3>
+    <button class="btn small" onclick="adminAdd('xp', 100)">+100✨</button>
+    <button class="btn small" onclick="adminAdd('xp', 1000)">+1000✨</button>
+    <button class="btn small" onclick="adminAdd('xp', 10000)">+10000✨</button>
+
+    <h3>⭐ Рівень</h3>
+    <button class="btn small" onclick="adminAdd('level', 1)">+1 рівень</button>
+    <button class="btn small" onclick="adminAdd('level', 5)">+5 рівнів</button>
+    <button class="btn small" onclick="adminAdd('level', 10)">+10 рівнів</button>
+
+    <h3>💪 Очки характеристик</h3>
+    <button class="btn small" onclick="adminAdd('statPoints', 5)">+5 очок</button>
+    <button class="btn small" onclick="adminAdd('statPoints', 20)">+20 очок</button>
+
+    <h3>❤️ Здоров'я</h3>
+    <button class="btn small grn" onclick="adminRestoreHp()">Повне HP</button>
+
+    <h3>⚔️ Зброя</h3>
+    ${Object.keys(WEAPONS).map(id => `<button class="btn small sec" onclick="adminGiveWeapon('${id}')">${WEAPONS[id].emoji} ${esc(WEAPONS[id].name)}</button>`).join('')}
+
+    <h3>🛡️ Броня (всі 4 слоти)</h3>
+    ${[1,2,3,4].map(t => `<button class="btn small sec" onclick="adminGiveArmor(${t})">Рівень ${t}</button>`).join('')}
+
+    <h3>📦 Ресурси</h3>
+    <button class="btn small sec" onclick="adminFillMaterials()">Всі матеріали ×5</button>
+    <button class="btn small sec" onclick="adminFillHerbs()">Всі трави ×20</button>
+    <button class="btn small sec" onclick="adminFillPotions()">Всі зілля ×5</button>
+
+    <h3>🗺️ Прогрес</h3>
+    <button class="btn small warn" onclick="adminUnlockAll()">Відвідати всі локації</button>
+    <button class="btn small warn" onclick="adminKillAllBosses()">Вбити всіх босів</button>
+
+    <div style="margin-top:12px;">
+      <button class="btn sec" onclick="openCharacter()">⬅️ Назад</button>
+    </div>
+  `;
 }
 
 function renderVictory(main) {
@@ -717,14 +1545,13 @@ function renderVictory(main) {
     </div>
   `;
 }
- 
+
 // ============================================================
 // НАВІГАЦІЯ
 // ============================================================
 
 function travel(locId) {
   if (!LOCATIONS[locId]) return;
-  // Перевірка доступності
   const currentLinks = LOCATIONS[state.player.location].links;
   if (!currentLinks.includes(locId)) return;
 
@@ -732,7 +1559,9 @@ function travel(locId) {
   if (state.history.length > 30) state.history.shift();
 
   state.player.location = locId;
+  state.stats.visitedLocations[locId] = true;
   state.screen = 'location';
+  autoActivateQuests();
   save();
   renderMain();
 }
@@ -740,23 +1569,22 @@ function travel(locId) {
 function goBack() {
   if (state.history.length === 0) return;
   state.player.location = state.history.pop();
+  state.stats.visitedLocations[state.player.location] = true;
   state.screen = 'location';
+  autoActivateQuests();
   save();
   renderMain();
 }
 
-function openMap() {
-  state.screen = 'map';
-  save();
-  renderMain();
-}
-
-function backToLocation() {
-  state.screen = 'location';
-  state.shopId = null;
-  save();
-  renderMain();
-}
+function openMap() { state.screen = 'map'; save(); renderMain(); }
+function openMenu() { state.screen = 'menu'; save(); renderMain(); }
+function openCharacter() { state.screen = 'character'; save(); renderMain(); }
+function openQuests() { state.screen = 'quests'; save(); renderMain(); }
+function openCrafting() { state.screen = 'crafting'; save(); renderMain(); }
+function openAchievements() { state.screen = 'achievements'; save(); renderMain(); }
+function openAdmin() { state.screen = 'admin'; save(); renderMain(); }
+function openCaravan() { state.screen = 'caravan'; save(); renderMain(); }
+function backToLocation() { state.screen = 'location'; state.shopId = null; save(); renderMain(); }
 
 // ============================================================
 // ДІЇ
@@ -765,8 +1593,54 @@ function backToLocation() {
 function explore() {
   const loc = LOCATIONS[state.player.location];
   if (loc.type !== 'wild' || !loc.enemies) return;
+
+  const region = REGIONS[state.player.location];
+  const bossId = MINI_BOSSES[region];
+  const regionKills = state.stats.regionKills[region] || 0;
+
+  // Бос регіону: після 10 вбивств у регіоні — гарантовано
+  if (bossId && !state.stats.bossesKilled[region] && regionKills >= 10) {
+    startCombat(bossId);
+    return;
+  }
+
+  // Випадкова подія: 10% трави, 5% золото
+  const roll = Math.random();
+  if (roll < 0.10) {
+    const herbType = Math.random() < 0.7 ? 'common' : (Math.random() < 0.8 ? 'rare' : 'magic');
+    state.player.herbs[herbType] = (state.player.herbs[herbType] || 0) + 1;
+    showToast(`${HERBS[herbType].emoji} Знайдено: ${HERBS[herbType].name}`, 'success');
+    save();
+    renderMain();
+    return;
+  }
+  if (roll < 0.15) {
+    const gold = rand(5, 20);
+    addGold(gold);
+    showToast(`💰 Знайдено ${gold} золота`, 'success');
+    save();
+    renderMain();
+    return;
+  }
+
+  // Звичайний бій
   const enemyId = loc.enemies[Math.floor(Math.random() * loc.enemies.length)];
   startCombat(enemyId);
+}
+
+function searchHerbs() {
+  const loc = LOCATIONS[state.player.location];
+  if (loc.type !== 'wild') return;
+
+  if (Math.random() < 0.45) {
+    const herbType = Math.random() < 0.7 ? 'common' : (Math.random() < 0.85 ? 'rare' : 'magic');
+    state.player.herbs[herbType] = (state.player.herbs[herbType] || 0) + 1;
+    showToast(`${HERBS[herbType].emoji} Знайдено: ${HERBS[herbType].name}`, 'success');
+  } else {
+    showToast('🌿 Нічого не знайдено');
+  }
+  save();
+  renderMain();
 }
 
 function startCombat(enemyId) {
@@ -775,6 +1649,8 @@ function startCombat(enemyId) {
     enemyId,
     enemyHp: e.hp,
     enemyMaxHp: e.hp,
+    enemyStatuses: {},
+    playerStatuses: {},
     log: [`⚔️ Бій з ${e.name} (${e.emoji})!`],
     status: 'active',
   };
@@ -782,29 +1658,190 @@ function startCombat(enemyId) {
   renderMain();
 }
 
+function tickStatuses() {
+  const c = state.combat;
+  let died = false;
+
+  // Player DOT
+  let pdmg = 0;
+  for (const key of ['poison', 'bleed']) {
+    const st = c.playerStatuses[key];
+    if (!st) continue;
+    pdmg += st.dmg;
+    st.turns--;
+    if (st.turns <= 0) delete c.playerStatuses[key];
+  }
+  if (pdmg > 0) {
+    state.player.hp -= pdmg;
+    c.log.push(`☠️ Ти отримав ${pdmg} шкоди від статусу`);
+    if (state.player.hp <= 0) {
+      state.player.hp = 0;
+      loseCombat();
+      return true;
+    }
+  }
+
+  // Enemy DOT
+  let edmg = 0;
+  for (const key of ['poison', 'bleed']) {
+    const st = c.enemyStatuses[key];
+    if (!st) continue;
+    edmg += st.dmg;
+    st.turns--;
+    if (st.turns <= 0) delete c.enemyStatuses[key];
+  }
+  if (edmg > 0) {
+    c.enemyHp -= edmg;
+    c.log.push(`☠️ ${ENEMIES[c.enemyId].name} отримав ${edmg} шкоди`);
+    if (c.enemyHp <= 0) {
+      c.enemyHp = 0;
+      winCombat();
+      return true;
+    }
+  }
+  return false;
+}
+
+
 function playerAttack() {
   const c = state.combat;
   if (!c || c.status !== 'active') return;
+
+  if (tickStatuses()) {
+    save();
+    renderMain();
+    return;
+  }
+
+  // Player stun check
+  if (c.playerStatuses.stun && c.playerStatuses.stun.turns > 0) {
+    c.playerStatuses.stun.turns--;
+    if (c.playerStatuses.stun.turns <= 0) delete c.playerStatuses.stun;
+    c.log.push('😵 Ти оглушений і пропускаєш хід!');
+    enemyAttackInternal();
+    save();
+    renderMain();
+    return;
+  }
+
   const e = ENEMIES[c.enemyId];
-  const dmg = Math.max(1, getPlayerAtk() - e.def);
-  c.enemyHp -= dmg;
-  c.log.push(`⚔️ Ти завдав <b>${dmg}</b> шкоди`);
+  const baseDmg = getPlayerAtk() - e.def;
+  const dmg = Math.max(1, baseDmg);
+  const isCrit = Math.random() * 100 < getPlayerCritChance();
+  let finalDmg = isCrit ? dmg * 2 : dmg;
+
+  let animData = null;
+  let dodged = false;
+
+  // Enemy dodge check
+  if (e.ability && e.ability.dodge && Math.random() < e.ability.dodge) {
+    c.log.push(`💨 ${e.name} ухилився!`);
+    dodged = true;
+  } else {
+    c.enemyHp -= finalDmg;
+    if (isCrit) {
+      c.log.push(`💥 КРИТ! Ти завдав <b>${finalDmg}</b> шкоди`);
+    } else {
+      c.log.push(`⚔️ Ти завдав <b>${finalDmg}</b> шкоди`);
+    }
+    animData = { dmg: finalDmg, isCrit };
+  }
+
   if (c.enemyHp <= 0) {
     c.enemyHp = 0;
     winCombat();
   } else {
-    enemyAttack();
+    enemyAttackInternal();
   }
+
   save();
   renderMain();
+
+  if (animData && !dodged) {
+    setTimeout(() => { shakeEnemy(); showDamageNumber(animData.dmg, animData.isCrit); }, 30);
+  }
 }
 
-function enemyAttack() {
+function enemyAttackInternal() {
   const c = state.combat;
   const e = ENEMIES[c.enemyId];
-  const dmg = Math.max(1, e.atk - getPlayerDef());
-  state.player.hp -= dmg;
-  c.log.push(`💢 ${e.name} завдав <b>${dmg}</b> шкоди`);
+
+  // Enemy stun check
+  if (c.enemyStatuses.stun && c.enemyStatuses.stun.turns > 0) {
+    c.enemyStatuses.stun.turns--;
+    if (c.enemyStatuses.stun.turns <= 0) delete c.enemyStatuses.stun;
+    c.log.push(`😵 ${e.name} оглушений і пропускає хід!`);
+    return;
+  }
+
+  // Fire breath — ignores defense
+  if (e.ability && e.ability.fire && Math.random() < e.ability.fire.chance) {
+    const dmg = e.ability.fire.dmg;
+    state.player.hp -= dmg;
+    c.log.push(`🔥 ${e.name} дихає вогнем! <b>${dmg}</b> шкоди`);
+    if (state.player.hp <= 0) {
+      state.player.hp = 0;
+      loseCombat();
+    }
+    return;
+  }
+
+  // Player dodge
+  if (Math.random() * 100 < getPlayerDodgeChance()) {
+    c.log.push(`💨 Ти ухилився від атаки ${e.name}!`);
+    return;
+  }
+
+  // Double attack
+  let attacks = 1;
+  if (e.ability && e.ability.double && Math.random() < e.ability.double.chance) {
+    attacks = 2;
+    c.log.push(`⚡ ${e.name} атакує двічі!`);
+  }
+
+  let totalDmg = 0;
+  for (let i = 0; i < attacks; i++) {
+    const dmg = Math.max(1, e.atk - getPlayerDef());
+    state.player.hp -= dmg;
+    totalDmg += dmg;
+  }
+  c.log.push(`💢 ${e.name} завдав <b>${totalDmg}</b> шкоди`);
+
+  // Lifesteal
+  if (e.ability && e.ability.lifesteal && c.enemyHp < c.enemyMaxHp) {
+    const heal = Math.floor(totalDmg * e.ability.lifesteal);
+    if (heal > 0) {
+      c.enemyHp = Math.min(c.enemyMaxHp, c.enemyHp + heal);
+      c.log.push(`🩸 ${e.name} відновив ${heal} HP`);
+    }
+  }
+
+  // Heal
+  if (e.ability && e.ability.heal && c.enemyHp < c.enemyMaxHp) {
+    const heal = e.ability.heal;
+    c.enemyHp = Math.min(c.enemyMaxHp, c.enemyHp + heal);
+    c.log.push(`💚 ${e.name} відновив ${heal} HP`);
+  }
+
+  // Steal
+  if (e.ability && e.ability.steal && Math.random() < e.ability.steal && state.player.gold > 0) {
+    const stolen = Math.min(state.player.gold, Math.max(1, Math.floor(state.player.gold * 0.1)));
+    state.player.gold -= stolen;
+    c.log.push(`💰 ${e.name} вкрав ${stolen} золота!`);
+  }
+
+  // Poison apply
+  if (e.ability && e.ability.poison && Math.random() < e.ability.poison.chance) {
+    c.playerStatuses.poison = { dmg: e.ability.poison.dmg, turns: e.ability.poison.turns };
+    c.log.push(`☠️ Ти отруєний! (${e.ability.poison.dmg}/хід на ${e.ability.poison.turns} ходів)`);
+  }
+
+  // Stun apply
+  if (e.ability && e.ability.stun && Math.random() < e.ability.stun.chance) {
+    c.playerStatuses.stun = { turns: e.ability.stun.turns };
+    c.log.push(`😵 Тебе оглушено!`);
+  }
+
   if (state.player.hp <= 0) {
     state.player.hp = 0;
     loseCombat();
@@ -815,15 +1852,24 @@ function useHeal(key) {
   const c = state.combat;
   if (!c || c.status !== 'active') return;
   if (!state.player.belt[key] || state.player.belt[key] <= 0) return;
+
+  if (tickStatuses()) {
+    save();
+    renderMain();
+    return;
+  }
+
   const h = HEALS[key];
   const maxHp = getMaxHp();
+  const bonus = 1 + getPotionBonus() / 100;
+  const healAmount = Math.floor(h.heal * bonus);
   const before = state.player.hp;
-  state.player.hp = Math.min(maxHp, state.player.hp + h.heal);
+  state.player.hp = Math.min(maxHp, state.player.hp + healAmount);
   const healed = state.player.hp - before;
   state.player.belt[key]--;
   if (state.player.belt[key] <= 0) delete state.player.belt[key];
   c.log.push(`🧪 ${h.name}: +${healed} HP`);
-  enemyAttack();
+  enemyAttackInternal();
   save();
   renderMain();
 }
@@ -831,6 +1877,13 @@ function useHeal(key) {
 function tryFlee() {
   const c = state.combat;
   if (!c || c.status !== 'active') return;
+  const e = ENEMIES[c.enemyId];
+  if (e.isBoss) {
+    c.log.push(`❌ Не можна втекти від боса!`);
+    save();
+    renderMain();
+    return;
+  }
   if (Math.random() < 0.6) {
     c.log.push(`🏃 Ти втік!`);
     state.combat = null;
@@ -838,7 +1891,7 @@ function tryFlee() {
     renderMain();
   } else {
     c.log.push(`❌ Втеча не вдалася!`);
-    enemyAttack();
+    enemyAttackInternal();
     save();
     renderMain();
   }
@@ -848,15 +1901,40 @@ function winCombat() {
   const c = state.combat;
   const e = ENEMIES[c.enemyId];
   const gold = rand(e.gold[0], e.gold[1]);
-  state.player.gold += gold;
-  state.player.xp += e.xp;
+  addGold(gold);
+  addXp(e.xp);
   c.log.push(`🏆 Перемога! +${gold}💰 +${e.xp}✨`);
 
-  while (state.player.xp >= xpToNext()) {
-    state.player.xp -= xpToNext();
-    state.player.level++;
-    state.player.hp = getMaxHp();
-    c.log.push(`🌟 Новий рівень: ${state.player.level}! Здоров'я відновлено.`);
+  trackKill(c.enemyId);
+  trackRegionKill();
+
+  // Loot
+  const lootTable = ENEMY_LOOT[c.enemyId];
+  if (lootTable) {
+    for (const matId of lootTable) {
+      if (Math.random() < 0.7) {
+        state.player.materials[matId] = (state.player.materials[matId] || 0) + 1;
+        state.stats.totalMaterialsCollected++;
+        c.log.push(`📦 Знайдено: ${MATERIALS[matId].emoji} ${MATERIALS[matId].name}`);
+      }
+    }
+  }
+
+  // Boss tracking
+  const region = REGIONS[state.player.location];
+  if (e.isBoss) {
+    if (MINI_BOSSES[region] === c.enemyId) {
+      state.stats.bossesKilled[region] = true;
+      setTimeout(() => showToast(`👑 Міні-боса переможено: ${e.name}!`, 'achievement'), 500);
+    }
+  }
+
+  // Daily
+  if (e.isDaily && state.daily && !state.daily.completed) {
+    state.daily.completed = true;
+    state.stats.dailyCompleted++;
+    c.log.push(`📅 Щоденний виклик виконано!`);
+    setTimeout(() => showToast('📅 Щоденний виклик виконано!', 'achievement'), 500);
   }
 
   if (c.enemyId === 'dragon' && state.player.location === 'void_abyss') {
@@ -870,6 +1948,7 @@ function loseCombat() {
   const c = state.combat;
   const lost = Math.floor(state.player.gold * 0.15);
   state.player.gold -= lost;
+  state.stats.deaths++;
   c.log.push(`💀 Ти загинув. Втрачено ${lost}💰. Повернення до стартового села.`);
   state.player.location = 'village_start';
   state.history = [];
@@ -880,6 +1959,90 @@ function loseCombat() {
 function endCombat() {
   state.combat = null;
   state.screen = 'location';
+  save();
+  renderMain();
+}
+
+// ============================================================
+// АЛХІМІЯ
+// ============================================================
+
+function brew(rid) {
+  const recipe = RECIPES[rid];
+  if (!recipe) return;
+  const p = state.player;
+  for (const k in recipe.ingredients) {
+    if ((p.herbs[k] || 0) < recipe.ingredients[k]) {
+      showToast('Недостатньо трав!');
+      return;
+    }
+  }
+  if (beltTotal() >= getBeltSize()) {
+    showToast('Пояс повний!');
+    return;
+  }
+  for (const k in recipe.ingredients) {
+    p.herbs[k] -= recipe.ingredients[k];
+    if (p.herbs[k] <= 0) delete p.herbs[k];
+  }
+  p.belt[recipe.result] = (p.belt[recipe.result] || 0) + 1;
+  state.stats.potionsBrewed++;
+  showToast(`🧪 Зварено: ${HEALS[recipe.result].name}`, 'success');
+  save();
+  renderMain();
+}
+
+// ============================================================
+// КАРАВАН
+// ============================================================
+
+function sellAllMaterials() {
+  const p = state.player;
+  let total = 0;
+  for (const id in p.materials) {
+    const count = p.materials[id];
+    if (count <= 0) continue;
+    total += Math.floor(MATERIALS[id].price * 1.5) * count;
+  }
+  if (total <= 0) return;
+  p.materials = {};
+  addGold(total);
+  showToast(`💰 Продано матеріалів на ${total}`, 'success');
+  save();
+  renderMain();
+}
+
+function sellAllHerbs() {
+  const p = state.player;
+  let total = 0;
+  for (const id in p.herbs) {
+    const count = p.herbs[id];
+    if (count <= 0) continue;
+    total += Math.floor(HERBS[id].price * 1.5) * count;
+  }
+  if (total <= 0) return;
+  p.herbs = {};
+  addGold(total);
+  showToast(`💰 Продано трав на ${total}`, 'success');
+  save();
+  renderMain();
+}
+
+function caravanBuy(id) {
+  const h = HEALS[id];
+  if (!h) return;
+  const price = h.price + 100;
+  if (state.player.gold < price) {
+    showToast('Недостатньо золота!');
+    return;
+  }
+  if (beltTotal() >= getBeltSize()) {
+    showToast('Пояс повний!');
+    return;
+  }
+  state.player.gold -= price;
+  state.player.belt[id] = (state.player.belt[id] || 0) + 1;
+  showToast(`${h.emoji} Куплено: ${h.name}`, 'success');
   save();
   renderMain();
 }
@@ -959,6 +2122,7 @@ function buy(type, id) {
     if (state.player.weapon) state.player.gold += Math.floor(WEAPONS[state.player.weapon].price * 0.3);
     state.player.gold -= data.price;
     state.player.weapon = id;
+    state.stats.weaponsBought++;
   } else if (type === 'armor') {
     const slot = data.slot;
     if (state.player.armor[slot]) state.player.gold += Math.floor(ARMORS[state.player.armor[slot]].price * 0.3);
@@ -966,12 +2130,6 @@ function buy(type, id) {
     state.player.armor[slot] = id;
   }
   shop.stock[key]--;
-  save();
-  renderMain();
-}
-
-function openCharacter() {
-  state.screen = 'character';
   save();
   renderMain();
 }
@@ -995,6 +2153,146 @@ function confirmReset() {
 }
 
 // ============================================================
+// АДМІН (з паролем)
+// ============================================================
+
+let adminAuthed = false;
+const ADMIN_PASSWORD = '5555';
+
+function openAdmin() {
+  if (!adminAuthed) {
+    const pw = prompt('🔒 Введи пароль адмінки:');
+    if (pw === null) return;
+    if (pw !== ADMIN_PASSWORD) {
+      showToast('❌ Невірний пароль');
+      return;
+    }
+    adminAuthed = true;
+    showToast('✅ Доступ дозволено', 'success');
+  }
+  state.screen = 'admin';
+  save();
+  renderMain();
+}
+
+function adminAdd(what, amount) {
+  if (what === 'gold') {
+    addGold(amount);
+  } else if (what === 'xp') {
+    addXp(amount);
+  } else if (what === 'level') {
+    for (let i = 0; i < amount; i++) {
+      state.player.level++;
+      state.player.statPoints = (state.player.statPoints || 0) + 1;
+    }
+    state.player.hp = getMaxHp();
+  } else if (what === 'statPoints') {
+    state.player.statPoints = (state.player.statPoints || 0) + amount;
+  }
+  showToast(`🛠️ +${amount} ${what}`, 'success');
+  save();
+  renderMain();
+}
+
+function adminRestoreHp() {
+  state.player.hp = getMaxHp();
+  save();
+  renderMain();
+}
+
+function adminGiveWeapon(id) {
+  if (!WEAPONS[id]) return;
+  state.player.weapon = id;
+  showToast(`🛠️ Видано: ${WEAPONS[id].name}`, 'success');
+  save();
+  renderMain();
+}
+
+function adminGiveArmor(tier) {
+  const map = {
+    1: { head: 'head1', torso: 'torso1', pants: 'pants1', boots: 'boots1' },
+    2: { head: 'head2', torso: 'torso2', pants: 'pants2', boots: 'boots2' },
+    3: { head: 'head3', torso: 'torso3', pants: 'pants3', boots: 'boots3' },
+    4: { head: 'head4', torso: 'torso4', pants: 'pants4', boots: 'boots4' },
+  };
+  if (!map[tier]) return;
+  Object.assign(state.player.armor, map[tier]);
+  showToast(`🛠️ Видано броню рівня ${tier}`, 'success');
+  save();
+  renderMain();
+}
+
+function adminFillMaterials() {
+  for (const id in MATERIALS) {
+    state.player.materials[id] = (state.player.materials[id] || 0) + 5;
+  }
+  showToast('🛠️ +5 всіх матеріалів', 'success');
+  save();
+  renderMain();
+}
+
+function adminFillHerbs() {
+  for (const id in HERBS) {
+    state.player.herbs[id] = (state.player.herbs[id] || 0) + 20;
+  }
+  showToast('🛠️ +20 всіх трав', 'success');
+  save();
+  renderMain();
+}
+
+function adminFillPotions() {
+  for (const id in HEALS) {
+    state.player.belt[id] = (state.player.belt[id] || 0) + 5;
+  }
+  showToast('🛠️ +5 всіх зіль', 'success');
+  save();
+  renderMain();
+}
+
+function adminUnlockAll() {
+  for (const id in LOCATIONS) {
+    state.stats.visitedLocations[id] = true;
+  }
+  showToast('🛠️ Всі локації відвідано', 'success');
+  save();
+  renderMain();
+}
+
+function adminKillAllBosses() {
+  for (const region in MINI_BOSSES) {
+    state.stats.bossesKilled[region] = true;
+  }
+  showToast('🛠️ Всіх босів переможено', 'success');
+  save();
+  renderMain();
+}
+
+// ============================================================
+// АНІМАЦІЇ
+// ============================================================
+
+function shakeEnemy() {
+  const el = document.querySelector('.enemy');
+  if (!el) return;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+
+function showDamageNumber(dmg, isCrit) {
+  const wrap = document.querySelector('.enemy-wrap');
+  if (!wrap) return;
+  const num = document.createElement('div');
+  num.className = 'dmg-num';
+  num.textContent = isCrit ? dmg + '!' : dmg;
+  num.style.color = isCrit ? '#f9a825' : '#ff6b6b';
+  num.style.fontSize = isCrit ? '32px' : '24px';
+  num.style.top = '30px';
+  wrap.appendChild(num);
+  setTimeout(() => num.remove(), 900);
+}
+
+// ============================================================
 // ІНІЦІАЛІЗАЦІЯ
 // ============================================================
 
@@ -1003,6 +2301,17 @@ if (!load()) {
 } else {
   if (state.player.hp > getMaxHp()) state.player.hp = getMaxHp();
 }
+
+if (!state.player.class) {
+  state.screen = 'classSelect';
+}
+
+// Не дозволяємо "застрягти" в адмінці без пароля при перезавантаженні
+if (state.screen === 'admin' && !adminAuthed) {
+  state.screen = 'character';
+}
+
+checkDaily();
 
 renderMain();
 </script>
