@@ -2293,6 +2293,1099 @@ function showDamageNumber(dmg, isCrit) {
 }
 
 // ============================================================
+// ВЕЛИКЕ РОЗШИРЕННЯ: ПІДЗЕМЕЛЛЯ, КУЗНЯ, НАВИЧКИ, ЗАМОК,
+// АРЕНА, НЕСКІНЧЕННА ВЕЖА ТА NEW GAME+
+// ============================================================
+
+// Додаткові ресурси. Частина випадає з монстрів, частина знаходиться
+// у випадкових кімнатах підземель.
+MATERIALS.iron_ore = { name: 'Залізна руда', emoji: '⛓️', price: 35 };
+MATERIALS.enchanted_wood = { name: 'Зачарована деревина', emoji: '🪵', price: 45 };
+MATERIALS.crystal_shard = { name: 'Кристальний уламок', emoji: '🔮', price: 70 };
+MATERIALS.ancient_core = { name: 'Ядро прадавніх', emoji: '💠', price: 350 };
+
+function addLootDrop(enemyId, materialId) {
+  if (!ENEMY_LOOT[enemyId]) ENEMY_LOOT[enemyId] = [];
+  if (!ENEMY_LOOT[enemyId].includes(materialId)) ENEMY_LOOT[enemyId].push(materialId);
+}
+addLootDrop('goblin', 'enchanted_wood');
+addLootDrop('wolf', 'enchanted_wood');
+addLootDrop('orc', 'iron_ore');
+addLootDrop('troll', 'iron_ore');
+addLootDrop('ghost', 'crystal_shard');
+addLootDrop('alien', 'crystal_shard');
+addLootDrop('lich', 'crystal_shard');
+addLootDrop('dragon', 'ancient_core');
+addLootDrop('shadow_lord', 'ancient_core');
+addLootDrop('swamp_hydra', 'ancient_core');
+
+const MYTHIC_ITEMS = {
+  dragon_heart: {
+    name: 'Серце Дракона', emoji: '❤️‍🔥', desc: '+100 до максимального здоров’я',
+    bonus: { hp: 100 }, cost: { gold: 9000, dragon_scale: 5, ancient_core: 1, demon_horn: 3 }
+  },
+  void_blade: {
+    name: 'Клинок Порожнечі', emoji: '🗡️', desc: '+25 до атаки',
+    bonus: { atk: 25 }, cost: { gold: 12000, titan_ore: 8, dragon_scale: 3, ancient_core: 1, magic_dust: 8 }
+  },
+  aegis: {
+    name: 'Егіда Вічності', emoji: '🛡️', desc: '+15 до захисту',
+    bonus: { def: 15 }, cost: { gold: 10000, titan_ore: 10, ancient_core: 1, ghost_ecto: 6 }
+  },
+  oracle_eye: {
+    name: 'Око Оракула', emoji: '👁️', desc: '+12% до критичного удару',
+    bonus: { crit: 12 }, cost: { gold: 9000, crystal_shard: 8, magic_dust: 8, ancient_core: 1 }
+  },
+  wind_boots: {
+    name: 'Чоботи Вітру', emoji: '👢', desc: '+12% до ухилення',
+    bonus: { dodge: 12 }, cost: { gold: 8000, wolf_fur: 10, crystal_shard: 6, ancient_core: 1 }
+  },
+  mana_core: {
+    name: 'Астральне Ядро', emoji: '🔷', desc: '+80 до максимальної мани',
+    bonus: { mana: 80 }, cost: { gold: 9000, magic_dust: 12, crystal_shard: 6, ancient_core: 1 }
+  },
+  first_spark: {
+    name: 'Іскра Першопрохідця', emoji: '✨', desc: '+8 атаки, +8 захисту та +40 здоров’я. Реліквія першого проходження.',
+    bonus: { atk: 8, def: 8, hp: 40 }, cost: null, unique: true
+  }
+};
+
+const EXPANSION_BUILDINGS = {
+  forge: {
+    name: 'Кузня', emoji: '⚒️', desc: 'Зменшує вартість покращення спорядження на 8% за рівень.',
+    baseGold: 350, materials: { iron_ore: 3, enchanted_wood: 2 }
+  },
+  barracks: {
+    name: 'Казарми', emoji: '🏋️', desc: '+18 до максимального здоров’я за рівень.',
+    baseGold: 300, materials: { wolf_fur: 2, bone: 2 }
+  },
+  academy: {
+    name: 'Академія', emoji: '📚', desc: '+15 до максимальної мани за рівень.',
+    baseGold: 400, materials: { magic_dust: 2, crystal_shard: 1 }
+  },
+  training: {
+    name: 'Полігон', emoji: '🎯', desc: '+2 до атаки за рівень.',
+    baseGold: 450, materials: { iron_ore: 3, goblin_ear: 2 }
+  },
+  alchemy: {
+    name: 'Алхімічна вежа', emoji: '⚗️', desc: '+10% до сили лікувальних зіль за рівень.',
+    baseGold: 350, materials: { poison_gland: 2, magic_dust: 1 }
+  },
+  treasury: {
+    name: 'Скарбниця', emoji: '🏦', desc: '+5% золота з перемог у боях за рівень.',
+    baseGold: 500, materials: { goblin_ear: 3, titan_ore: 1 }
+  },
+  walls: {
+    name: 'Мури', emoji: '🧱', desc: 'Зменшує втрату золота після поразки на 10% за рівень.',
+    baseGold: 550, materials: { titan_ore: 2, iron_ore: 3 }
+  }
+};
+
+const CLASS_SKILLS = {
+  warrior: [
+    { id: 'power_slash', name: 'Розсікаючий удар', emoji: '💥', unlock: 1, cost: 10, cooldown: 1, mult: 1.85, desc: 'Потужна атака з підвищеною шкодою.' },
+    { id: 'iron_guard', name: 'Залізна стійка', emoji: '🛡️', unlock: 4, cost: 14, cooldown: 3, guard: true, desc: 'Значно зменшує шкоду від наступної звичайної атаки.' },
+    { id: 'quake', name: 'Удар землетрусу', emoji: '🌋', unlock: 7, cost: 24, cooldown: 3, mult: 2.45, bleed: true, desc: 'Важкий удар, що залишає кровотечу.' }
+  ],
+  hunter: [
+    { id: 'aimed_shot', name: 'Прицільний постріл', emoji: '🎯', unlock: 1, cost: 10, cooldown: 1, mult: 2.0, desc: 'Точна атака з високою шкодою.' },
+    { id: 'venom_arrow', name: 'Отруйна стріла', emoji: '☠️', unlock: 4, cost: 14, cooldown: 2, mult: 1.1, poison: true, desc: 'Завдає шкоди й отруює ворога.' },
+    { id: 'evasive_step', name: 'Крок тіні', emoji: '💨', unlock: 7, cost: 20, cooldown: 3, dodge: 35, desc: 'Дає 35% додаткового ухилення на наступну атаку.' }
+  ],
+  mage: [
+    { id: 'fireball', name: 'Вогняна куля', emoji: '🔥', unlock: 1, cost: 12, cooldown: 1, mult: 1.7, poison: true, desc: 'Магічний удар із ефектом тривалого пошкодження.' },
+    { id: 'frost_bind', name: 'Крижане ув’язнення', emoji: '❄️', unlock: 4, cost: 18, cooldown: 3, mult: 1.15, stun: true, desc: 'Завдає шкоди та може позбавити ворога ходу.' },
+    { id: 'arcane_ward', name: 'Магічний бар’єр', emoji: '🌀', unlock: 7, cost: 22, cooldown: 3, guard: true, heal: 12, desc: 'Створює захист і трохи відновлює здоров’я.' }
+  ]
+};
+
+function getBuildingLevel(id) {
+  return state?.castle?.buildings?.[id] || 0;
+}
+
+function ensureExpansionState() {
+  if (!state || !state.player) return;
+  const p = state.player;
+  if (typeof p.mana !== 'number') p.mana = 30 + (p.level || 1) * 4;
+  if (typeof p.skillPoints !== 'number') p.skillPoints = 1;
+  if (!p.skillRanks || typeof p.skillRanks !== 'object') p.skillRanks = {};
+  if (typeof p.weaponUpgrade !== 'number') p.weaponUpgrade = 0;
+  if (typeof p.armorUpgrade !== 'number') p.armorUpgrade = 0;
+  if (!Array.isArray(p.artifacts)) p.artifacts = [];
+  if (p.equippedArtifact === undefined) p.equippedArtifact = null;
+  if (!state.castle) state.castle = { name: 'Прихисток Мандрівника', buildings: {} };
+  if (!state.castle.buildings) state.castle.buildings = {};
+  for (const id in EXPANSION_BUILDINGS) {
+    if (typeof state.castle.buildings[id] !== 'number') state.castle.buildings[id] = 0;
+  }
+  if (!state.arena) state.arena = { active: false, wave: 1, bestWave: 0, tokens: 0, pending: false };
+  if (!state.tower) state.tower = { active: false, floor: 1, bestFloor: 0, shards: 0, pending: false };
+  if (!state.ngPlus) state.ngPlus = { level: 0, clears: 0 };
+  if (typeof state.ngPlus.level !== 'number') state.ngPlus.level = 0;
+  if (typeof state.ngPlus.clears !== 'number') state.ngPlus.clears = 0;
+  if (!state.expansionStats) state.expansionStats = { dungeonClears: 0, arenaWins: 0, towerWins: 0 };
+  if (state.combat) {
+    if (!state.combat.skillCooldowns) state.combat.skillCooldowns = {};
+    if (state.combat.mode === undefined) state.combat.mode = null;
+    if (state.combat.originEnemyId === undefined) state.combat.originEnemyId = state.combat.enemyId;
+  }
+  if (typeof state.expansionStats.dungeonClears !== 'number') state.expansionStats.dungeonClears = 0;
+  if (typeof state.expansionStats.arenaWins !== 'number') state.expansionStats.arenaWins = 0;
+  if (typeof state.expansionStats.towerWins !== 'number') state.expansionStats.towerWins = 0;
+  const manaMax = getManaMax();
+  p.mana = Math.max(0, Math.min(manaMax, p.mana));
+}
+
+function getArtifactBonus(stat) {
+  const id = state?.player?.equippedArtifact;
+  return id && MYTHIC_ITEMS[id] ? (MYTHIC_ITEMS[id].bonus?.[stat] || 0) : 0;
+}
+
+function getManaMax() {
+  if (!state?.player) return 50;
+  const mageBonus = state.player.class === 'mage' ? 15 : 0;
+  return 25 + (state.player.level || 1) * 4 + mageBonus + getBuildingLevel('academy') * 15 + getArtifactBonus('mana');
+}
+
+// Розширюємо старі характеристики, не змінюючи сумісність старих збережень.
+const _getMaxHpBase = getMaxHp;
+getMaxHp = function() {
+  return _getMaxHpBase() + getBuildingLevel('barracks') * 18 + getArtifactBonus('hp');
+};
+const _getPlayerAtkBase = getPlayerAtk;
+getPlayerAtk = function() {
+  return _getPlayerAtkBase() + (state?.player?.weaponUpgrade || 0) * 3 + getBuildingLevel('training') * 2 + getArtifactBonus('atk');
+};
+const _getPlayerDefBase = getPlayerDef;
+getPlayerDef = function() {
+  const guard = state?.combat?.guardActive ? 1000 : 0;
+  return _getPlayerDefBase() + (state?.player?.armorUpgrade || 0) * 2 + getArtifactBonus('def') + guard;
+};
+const _getPlayerCritBase = getPlayerCritChance;
+getPlayerCritChance = function() {
+  return _getPlayerCritBase() + getArtifactBonus('crit');
+};
+const _getPlayerDodgeBase = getPlayerDodgeChance;
+getPlayerDodgeChance = function() {
+  return _getPlayerDodgeBase() + getArtifactBonus('dodge') + (state?.combat?.dodgeBuff || 0);
+};
+const _getPotionBonusBase = getPotionBonus;
+getPotionBonus = function() {
+  return _getPotionBonusBase() + getBuildingLevel('alchemy') * 10 + getArtifactBonus('potion');
+};
+
+// Автоматично додаємо нові поля до старого та нового стану гри.
+const _migrateStateBase = migrateState;
+migrateState = function() {
+  _migrateStateBase();
+  ensureExpansionState();
+};
+const _saveBase = save;
+save = function() {
+  ensureExpansionState();
+  _saveBase();
+};
+const _newGameBase = newGame;
+newGame = function() {
+  _newGameBase();
+  ensureExpansionState();
+  save();
+};
+
+// Додаткові досягнення.
+ACHIEVEMENTS.dungeon_delver = {
+  name: 'Повелитель глибин', desc: 'Пройди всі 10 поверхів підземелля', icon: '🕳️',
+  condition: s => (s.expansionStats?.dungeonClears || 0) >= 1
+};
+ACHIEVEMENTS.arena_champion = {
+  name: 'Чемпіон арени', desc: 'Переможи 10 хвиль арени', icon: '🥇',
+  condition: s => (s.arena?.bestWave || 0) >= 10
+};
+ACHIEVEMENTS.tower_climber = {
+  name: 'Підкорювач вежі', desc: 'Дістанься 25-го поверху', icon: '🗼',
+  condition: s => (s.tower?.bestFloor || 0) >= 25
+};
+ACHIEVEMENTS.master_builder = {
+  name: 'Майстер-будівничий', desc: 'Побудуй споруду 5-го рівня', icon: '🏰',
+  condition: s => Object.values(s.castle?.buildings || {}).some(v => v >= 5)
+};
+ACHIEVEMENTS.mythic_crafter = {
+  name: 'Торкнувся міфу', desc: 'Створи міфічний артефакт', icon: '💠',
+  condition: s => (s.player?.artifacts || []).some(id => id !== 'first_spark')
+};
+ACHIEVEMENTS.new_game_plus = {
+  name: 'Нове начало', desc: 'Розпочни New Game+', icon: '♾️',
+  condition: s => (s.ngPlus?.level || 0) >= 1
+};
+
+const _checkLevelUpBase = checkLevelUp;
+checkLevelUp = function() {
+  const before = state.player.level;
+  _checkLevelUpBase();
+  const gained = Math.floor(state.player.level / 3) - Math.floor(before / 3);
+  if (gained > 0) {
+    state.player.skillPoints = (state.player.skillPoints || 0) + gained;
+    state.player.mana = Math.min(getManaMax(), (state.player.mana || 0) + gained * 12);
+    showToast(`✨ Нові очки навичок: +${gained}`, 'achievement');
+  }
+};
+
+const _addGoldBase = addGold;
+addGold = function(amount) {
+  const treasuryBonus = state?.combat?.status === 'active' ? getBuildingLevel('treasury') * 0.05 : 0;
+  _addGoldBase(Math.floor(amount * (1 + treasuryBonus)));
+};
+
+const _restBase = rest;
+rest = function() {
+  _restBase();
+  state.player.mana = getManaMax();
+  save();
+  renderMain();
+};
+
+// Усі моби, створені для випробувань, зберігають посилання на початковий тип.
+const _trackKillBase = trackKill;
+trackKill = function(enemyId) {
+  const original = ENEMIES[enemyId]?.sourceId || enemyId;
+  _trackKillBase(original);
+};
+
+function makeScaledEnemy(baseId, newId, scale, label) {
+  const base = ENEMIES[baseId];
+  if (!base) return null;
+  ENEMIES[newId] = {
+    ...base,
+    sourceId: baseId,
+    name: `${label || base.name}: ${base.name}`,
+    hp: Math.max(1, Math.round(base.hp * scale)),
+    atk: Math.max(1, Math.round(base.atk * (1 + (scale - 1) * 0.48))),
+    def: Math.max(0, Math.round(base.def * (1 + (scale - 1) * 0.35))),
+    xp: Math.max(1, Math.round(base.xp * (1 + (scale - 1) * 0.35))),
+    gold: [Math.max(1, Math.round(base.gold[0] * scale)), Math.max(2, Math.round(base.gold[1] * scale))]
+  };
+  ENEMY_LOOT[newId] = ENEMY_LOOT[baseId] || [];
+  return newId;
+}
+
+const _startCombatBase = startCombat;
+startCombat = function(enemyId) {
+  let actualId = enemyId;
+  let originId = ENEMIES[enemyId]?.sourceId || enemyId;
+  const mode = state?._nextCombatMode || null;
+  if (!mode && state?.ngPlus?.level > 0 && ENEMIES[enemyId] && enemyId !== 'daily_boss' && !enemyId.startsWith('ngp_')) {
+    const ng = state.ngPlus.level;
+    actualId = makeScaledEnemy(enemyId, `ngp_${enemyId}`, 1 + ng * 0.28, `NG+${ng}`) || enemyId;
+    originId = enemyId;
+  }
+  _startCombatBase(actualId);
+  if (state.combat) {
+    state.combat.mode = mode;
+    state.combat.originEnemyId = originId;
+    state.combat.skillCooldowns = {};
+  }
+  delete state._nextCombatMode;
+  save();
+  renderMain();
+};
+
+function startModeCombat(enemyId, mode) {
+  state._nextCombatMode = mode;
+  startCombat(enemyId);
+}
+
+const _winCombatBase = winCombat;
+winCombat = function() {
+  const c = state.combat;
+  if (!c || c._expansionRewardProcessed) return;
+  const mode = c.mode;
+  const enemyId = c.enemyId;
+  const enemy = ENEMIES[enemyId];
+  const originId = c.originEnemyId || enemy?.sourceId || enemyId;
+  _winCombatBase();
+  c._expansionRewardProcessed = true;
+
+  const region = REGIONS[state.player.location];
+  if (enemy?.isBoss && MINI_BOSSES[region] === originId) {
+    state.stats.bossesKilled[region] = true;
+  }
+
+  if (mode === 'dungeon' && state.dungeon) {
+    state.dungeon.room.resolved = true;
+    state.dungeon.pendingAdvance = true;
+    if (enemy?.isBoss) {
+      addGold(250 + state.dungeon.floor * 100);
+      state.player.materials.ancient_core = (state.player.materials.ancient_core || 0) + 1;
+      c.log.push('💠 Бос підземелля залишив Ядро прадавніх!');
+    }
+  } else if (mode === 'arena') {
+    state.arena.pending = true;
+    state.arena.bestWave = Math.max(state.arena.bestWave, state.arena.wave);
+    const tokens = 5 + state.arena.wave * 2;
+    state.arena.tokens += tokens;
+    state.expansionStats.arenaWins++;
+    c.log.push(`🥇 Нагорода арени: ${tokens} жетонів.`);
+  } else if (mode === 'tower') {
+    state.tower.pending = true;
+    state.tower.bestFloor = Math.max(state.tower.bestFloor, state.tower.floor);
+    const shards = 3 + state.tower.floor;
+    state.tower.shards += shards;
+    state.expansionStats.towerWins++;
+    c.log.push(`🗼 Отримано уламки вежі: ${shards}.`);
+  }
+
+  if (originId === 'dragon' && state.player.location === 'void_abyss') {
+    if (!state.player.artifacts.includes('first_spark')) state.player.artifacts.push('first_spark');
+    if (!state.player.equippedArtifact) state.player.equippedArtifact = 'first_spark';
+  }
+  save();
+};
+
+const _endCombatBase = endCombat;
+endCombat = function() {
+  const c = state.combat;
+  const mode = c?.mode || null;
+  const status = c?.status || null;
+  _endCombatBase();
+  if (mode === 'dungeon') {
+    if (status === 'lost') state.dungeon = null;
+    state.screen = state.dungeon ? 'dungeon' : 'location';
+  } else if (mode === 'arena') {
+    if (status === 'lost') state.arena.active = false;
+    state.screen = 'arena';
+  } else if (mode === 'tower') {
+    if (status === 'lost') state.tower.active = false;
+    state.screen = 'tower';
+  }
+  save();
+  renderMain();
+};
+
+const _enemyAttackInternalBase = enemyAttackInternal;
+enemyAttackInternal = function() {
+  const c = state.combat;
+  _enemyAttackInternalBase();
+  if (c) {
+    c.guardActive = false;
+    c.dodgeBuff = 0;
+  }
+};
+
+function getCurrentSkills() {
+  return CLASS_SKILLS[state.player.class] || [];
+}
+function getSkillRank(id) {
+  return state.player.skillRanks[id] || 1;
+}
+function tickSkillCooldowns() {
+  const c = state.combat;
+  if (!c || !c.skillCooldowns) return;
+  for (const id in c.skillCooldowns) {
+    if (c.skillCooldowns[id] > 0) c.skillCooldowns[id]--;
+  }
+}
+
+function useSkill(skillId) {
+  const c = state.combat;
+  if (!c || c.status !== 'active') return;
+  const skill = getCurrentSkills().find(x => x.id === skillId);
+  if (!skill || state.player.level < skill.unlock) return;
+  const rank = getSkillRank(skillId);
+  const cooldown = c.skillCooldowns?.[skillId] || 0;
+  if (cooldown > 0) { showToast(`⏳ Навичка відновлюється: ${cooldown}`); return; }
+  const cost = skill.cost + (rank - 1) * 2;
+  if (state.player.mana < cost) { showToast('🔷 Недостатньо мани!'); return; }
+  if (tickStatuses()) { save(); renderMain(); return; }
+
+  tickSkillCooldowns();
+  state.player.mana -= cost;
+  c.skillCooldowns[skillId] = skill.cooldown;
+  const enemy = ENEMIES[c.enemyId];
+  const rankBonus = 1 + (rank - 1) * 0.16;
+  let message = `${skill.emoji} ${skill.name}: `;
+
+  if (skill.mult) {
+    const damage = Math.max(1, Math.round(getPlayerAtk() * skill.mult * rankBonus - enemy.def));
+    c.enemyHp -= damage;
+    message += `завдано ${damage} шкоди.`;
+  }
+  if (skill.poison) {
+    const dot = Math.max(3, Math.round(getPlayerAtk() * (0.12 + rank * 0.025)));
+    c.enemyStatuses.poison = { dmg: dot, turns: 2 + Math.floor(rank / 2) };
+    message += ` Ворог отруєний (${dot}/хід).`;
+  }
+  if (skill.bleed) {
+    const dot = Math.max(3, Math.round(getPlayerAtk() * (0.10 + rank * 0.025)));
+    c.enemyStatuses.bleed = { dmg: dot, turns: 3 };
+    message += ` Ворог кровоточить (${dot}/хід).`;
+  }
+  if (skill.stun) {
+    c.enemyStatuses.stun = { turns: 1 };
+    message += ' Ворог заморожений!';
+  }
+  if (skill.guard) {
+    c.guardActive = true;
+    message += ' Захисний бар’єр активовано.';
+  }
+  if (skill.dodge) {
+    c.dodgeBuff = skill.dodge + rank * 2;
+    message += ' Ти готовий ухилитися.';
+  }
+  if (skill.heal) {
+    const amount = skill.heal + rank * 5;
+    const before = state.player.hp;
+    state.player.hp = Math.min(getMaxHp(), state.player.hp + amount);
+    message += ` Відновлено ${state.player.hp - before} HP.`;
+  }
+  c.log.push(message);
+
+  if (c.enemyHp <= 0) {
+    c.enemyHp = 0;
+    winCombat();
+  } else {
+    enemyAttackInternal();
+  }
+  save();
+  renderMain();
+};
+
+const _playerAttackBase = playerAttack;
+playerAttack = function() {
+  tickSkillCooldowns();
+  _playerAttackBase();
+  if (state.combat?.status === 'active') {
+    state.player.mana = Math.min(getManaMax(), state.player.mana + 4);
+    save();
+    renderMain();
+  }
+};
+const _useHealBase = useHeal;
+useHeal = function(key) {
+  tickSkillCooldowns();
+  _useHealBase(key);
+  if (state.combat?.status === 'active') {
+    state.player.mana = Math.min(getManaMax(), state.player.mana + 3);
+    save();
+    renderMain();
+  }
+};
+
+// -------------------------- НАВІГАЦІЯ --------------------------
+function openDungeon() {
+  state.screen = 'dungeon';
+  if (!state.dungeon) state.dungeon = null;
+  save(); renderMain();
+}
+function openCastle() { state.screen = 'castle'; save(); renderMain(); }
+function openForge() { state.screen = 'forge'; save(); renderMain(); }
+function openSkills() { state.screen = 'skills'; save(); renderMain(); }
+function openArena() { state.screen = 'arena'; save(); renderMain(); }
+function openTower() { state.screen = 'tower'; save(); renderMain(); }
+
+function renderExpansionNav(main) {
+  main.innerHTML += `
+    <div class="card expansion-nav">
+      <div class="card-title">🌌 Нові пригоди</div>
+      <button class="btn small sec" onclick="openDungeon()">🕳️ Підземелля</button>
+      <button class="btn small sec" onclick="openCastle()">🏰 Замок</button>
+      <button class="btn small sec" onclick="openArena()">🥊 Арена</button>
+      <button class="btn small sec" onclick="openTower()">🗼 Вежа</button>
+    </div>`;
+}
+
+const _renderLocationBase = renderLocation;
+renderLocation = function(main) {
+  _renderLocationBase(main);
+  renderExpansionNav(main);
+};
+const _renderMenuBase = renderMenu;
+renderMenu = function(main) {
+  _renderMenuBase(main);
+  main.innerHTML += `
+    <h3>🌌 Розширення світу</h3>
+    <button class="btn sec" style="width:100%;" onclick="openDungeon()">🕳️ Випадкове підземелля</button>
+    <button class="btn sec" style="width:100%;" onclick="openCastle()">🏰 Власний замок і кузня</button>
+    <button class="btn sec" style="width:100%;" onclick="openSkills()">✨ Бойові навички</button>
+    <button class="btn sec" style="width:100%;" onclick="openArena()">🥊 Арена</button>
+    <button class="btn sec" style="width:100%;" onclick="openTower()">🗼 Нескінченна вежа</button>
+    <div class="small-text center">New Game+: ${state.ngPlus.level}</div>`;
+};
+const _renderCharacterBase = renderCharacter;
+renderCharacter = function(main) {
+  _renderCharacterBase(main);
+  const active = state.player.equippedArtifact && MYTHIC_ITEMS[state.player.equippedArtifact]
+    ? `${MYTHIC_ITEMS[state.player.equippedArtifact].emoji} ${esc(MYTHIC_ITEMS[state.player.equippedArtifact].name)}` : 'Немає';
+  main.innerHTML += `
+    <div class="card">
+      <div class="card-title">🔷 Розширені характеристики</div>
+      <div>Мана: <b>${state.player.mana}/${getManaMax()}</b></div>
+      <div>Покращення зброї: <b>+${state.player.weaponUpgrade || 0}</b></div>
+      <div>Покращення броні: <b>+${state.player.armorUpgrade || 0}</b></div>
+      <div>Міфічна реліквія: <b>${active}</b></div>
+      <div>Очки навичок: <b>${state.player.skillPoints || 0}</b></div>
+      <button class="btn small sec" onclick="openSkills()">✨ Керувати навичками</button>
+      <button class="btn small sec" onclick="openForge()">⚒️ Відкрити кузню</button>
+    </div>`;
+};
+
+// -------------------------- ПІДЗЕМЕЛЛЯ --------------------------
+const DUNGEON_THEMES = [
+  { name: 'Катакомби забутих королів', emoji: '💀' },
+  { name: 'Кристальні глибини', emoji: '🔮' },
+  { name: 'Провалля попелу', emoji: '🌋' },
+  { name: 'Лабіринт тіней', emoji: '🌑' },
+  { name: 'Стародавні шахти', emoji: '⛏️' }
+];
+const DUNGEON_EVENTS = [
+  { id: 'combat', name: 'Засідка', emoji: '⚔️', desc: 'У темряві ховається істота.' },
+  { id: 'chest', name: 'Зачинена скриня', emoji: '📦', desc: 'Серед уламків лежить скриня зі здобиччю.' },
+  { id: 'trap', name: 'Стародавня пастка', emoji: '☠️', desc: 'Під ногами клацнув прихований механізм.' },
+  { id: 'shrine', name: 'Забутий вівтар', emoji: '✨', desc: 'Вівтар випромінює залишки давньої магії.' },
+  { id: 'merchant', name: 'Загублений торговець', emoji: '🧙', desc: 'Дивний торговець пропонує обмін.' }
+];
+
+function generateDungeonRoom(floor) {
+  if (floor === 5 || floor === 10) return { event: 'boss', resolved: false, desc: 'Попереду відчувається присутність могутнього охоронця.' };
+  const event = DUNGEON_EVENTS[rand(0, DUNGEON_EVENTS.length - 1)];
+  return { event: event.id, resolved: false, desc: event.desc };
+}
+function beginDungeon() {
+  if (state.dungeon && !state.dungeon.completed) {
+    showToast('Ти вже перебуваєш у підземеллі.');
+    return;
+  }
+  const theme = DUNGEON_THEMES[rand(0, DUNGEON_THEMES.length - 1)];
+  state.dungeon = {
+    theme: theme.name, emoji: theme.emoji, floor: 1, maxFloors: 10,
+    room: generateDungeonRoom(1), pendingAdvance: false, completed: false,
+    startedAt: Date.now()
+  };
+  state.screen = 'dungeon';
+  showToast(`🚪 Ти увійшов: ${theme.name}`);
+  save(); renderMain();
+}
+function getDungeonEnemy(floor) {
+  let pool;
+  let boss = false;
+  if (floor === 5) { pool = ['goblin_chief', 'bandit_boss', 'lich']; boss = true; }
+  else if (floor === 10) { pool = ['shadow_lord', 'swamp_hydra', 'dragon']; boss = true; }
+  else if (floor <= 4) pool = ['rat', 'bat', 'snake', 'spider', 'goblin'];
+  else pool = ['orc', 'troll', 'ogre', 'demon', 'alien'];
+  const baseId = pool[rand(0, pool.length - 1)];
+  const scale = 0.85 + floor * 0.13 + state.player.level * 0.015 + state.ngPlus.level * 0.25;
+  return makeScaledEnemy(baseId, `dungeon_floor_${floor}`, scale * (boss ? 1.2 : 1), boss ? 'Охоронець' : 'Підземний ворог');
+}
+function dungeonFight() {
+  if (!state.dungeon || state.dungeon.room.resolved) return;
+  const id = getDungeonEnemy(state.dungeon.floor);
+  startModeCombat(id, 'dungeon');
+}
+function resolveDungeonRoom() {
+  const d = state.dungeon;
+  if (!d || d.room.resolved) return;
+  const floor = d.floor;
+  switch (d.room.event) {
+    case 'combat':
+      dungeonFight();
+      return;
+    case 'boss':
+      dungeonFight();
+      return;
+    case 'chest': {
+      const gold = 70 + floor * 45 + rand(0, 60);
+      addGold(gold);
+      const drops = ['iron_ore', 'enchanted_wood', 'crystal_shard', 'magic_dust', 'titan_ore'];
+      const material = drops[rand(0, drops.length - 1)];
+      state.player.materials[material] = (state.player.materials[material] || 0) + rand(1, 2);
+      if (Math.random() < 0.12) state.player.materials.ancient_core = (state.player.materials.ancient_core || 0) + 1;
+      showToast(`📦 Знайдено ${gold} золота та ${MATERIALS[material].name}!`, 'success');
+      break;
+    }
+    case 'trap': {
+      const damage = Math.min(Math.max(1, state.player.hp - 1), Math.round(getMaxHp() * (0.08 + floor * 0.006)));
+      state.player.hp -= damage;
+      showToast(`☠️ Пастка завдала ${damage} шкоди!`, 'danger');
+      break;
+    }
+    case 'shrine': {
+      const heal = Math.round(getMaxHp() * 0.3);
+      state.player.hp = Math.min(getMaxHp(), state.player.hp + heal);
+      state.player.mana = Math.min(getManaMax(), state.player.mana + Math.round(getManaMax() * 0.5));
+      showToast(`✨ Вівтар відновив ${heal} HP та частину мани.`, 'success');
+      break;
+    }
+    case 'merchant':
+      showToast('🧙 Торговець чекає на тебе. Можеш купити запасне зілля або пройти далі.');
+      d.room.merchantOpen = true;
+      save(); renderMain();
+      return;
+  }
+  d.room.resolved = true;
+  d.pendingAdvance = true;
+  save(); renderMain();
+}
+function dungeonMerchantBuy() {
+  const price = 100 + state.dungeon.floor * 25;
+  if (state.player.gold < price) { showToast('Недостатньо золота.'); return; }
+  if (beltTotal() >= getBeltSize()) { showToast('Пояс повний.'); return; }
+  state.player.gold -= price;
+  state.player.belt.large = (state.player.belt.large || 0) + 1;
+  state.dungeon.room.resolved = true;
+  state.dungeon.pendingAdvance = true;
+  showToast('🧪 Куплено велику есенцію.', 'success');
+  save(); renderMain();
+}
+function advanceDungeon() {
+  const d = state.dungeon;
+  if (!d || !d.pendingAdvance) return;
+  if (d.floor >= d.maxFloors) {
+    d.completed = true;
+    d.pendingAdvance = false;
+    state.expansionStats.dungeonClears++;
+    state.player.materials.ancient_core = (state.player.materials.ancient_core || 0) + 2;
+    addGold(2500 + state.player.level * 100);
+    addXp(1500 + state.player.level * 80);
+    showToast('🏆 Підземелля пройдено! Здобуто 2 Ядра прадавніх.', 'achievement');
+  } else {
+    d.floor++;
+    d.room = generateDungeonRoom(d.floor);
+    d.pendingAdvance = false;
+  }
+  save(); renderMain();
+}
+function leaveDungeon() {
+  state.dungeon = null;
+  state.screen = 'location';
+  save(); renderMain();
+}
+function renderDungeon(main) {
+  const d = state.dungeon;
+  if (!d) {
+    main.innerHTML = `
+      <h2>🕳️ Випадкове підземелля</h2>
+      <div class="card"><div class="card-title">Десять поверхів невідомості</div>
+        Кожен похід створює нову послідовність кімнат: битви, скарби, пастки, вівтарі та торговці. На 5-му й 10-му поверхах чекають боси.
+      </div>
+      <button class="btn grn" onclick="beginDungeon()">🚪 Увійти в підземелля</button>
+      <button class="btn sec" onclick="backToLocation()">⬅️ Назад</button>`;
+    return;
+  }
+  if (d.completed) {
+    main.innerHTML = `<h2>🏆 Підземелля завершено!</h2>
+      <div class="card center"><div style="font-size:48px">${d.emoji} 👑</div>
+      Ти пройшов усі ${d.maxFloors} поверхів підземелля <b>${esc(d.theme)}</b>.
+      <p class="win">Отримано 2 Ядра прадавніх та велику нагороду.</p></div>
+      <button class="btn grn" onclick="leaveDungeon()">Повернутися до світу</button>`;
+    return;
+  }
+  const room = d.room;
+  const event = room.event === 'boss' ? {name:'Бос підземелля',emoji:'👑',desc:room.desc} : DUNGEON_EVENTS.find(x=>x.id===room.event);
+  let action = '';
+  if (room.resolved || d.pendingAdvance) action = `<button class="btn grn" onclick="advanceDungeon()">⬇️ ${d.floor >= d.maxFloors ? 'Завершити похід' : 'Спуститися на наступний поверх'}</button>`;
+  else if (room.event === 'merchant' && room.merchantOpen) action = `<button class="btn grn" onclick="dungeonMerchantBuy()">🧪 Купити велику есенцію (${100+d.floor*25}💰)</button><button class="btn sec" onclick="state.dungeon.room.resolved=true;state.dungeon.pendingAdvance=true;save();renderMain()">Пройти повз</button>`;
+  else action = `<button class="btn" onclick="resolveDungeonRoom()">🔍 Дослідити кімнату</button>`;
+  main.innerHTML = `
+    <div class="loc-header"><h2>🕳️ ${esc(d.theme)}</h2><span class="region-badge">${d.floor}/${d.maxFloors}</span></div>
+    <div class="bar"><div class="bar-fill xp-fill" style="width:${d.floor/d.maxFloors*100}%"></div><div class="bar-text">Поверх ${d.floor} з ${d.maxFloors}</div></div>
+    <div class="card center"><div style="font-size:56px">${event.emoji}</div><div class="card-title">${esc(event.name)}</div><div>${esc(event.desc)}</div>
+      ${d.floor===5||d.floor===10?'<div class="boss-badge">БОС</div>':''}
+    </div>
+    ${room.resolved ? '<p class="good center">✅ Кімнату очищено. Можна рухатися далі.</p>' : ''}
+    ${action}
+    <button class="btn sec" onclick="leaveDungeon()">🚪 Залишити підземелля</button>`;
+}
+
+// -------------------------- КУЗНЯ І МІФІЧНІ ПРЕДМЕТИ --------------------------
+function getForgeCost(type) {
+  const p = state.player;
+  const level = type === 'weapon' ? (p.weaponUpgrade || 0) : (p.armorUpgrade || 0);
+  const factor = Math.max(0.52, 1 - getBuildingLevel('forge') * 0.08);
+  if (type === 'weapon') {
+    const cost = { gold: Math.ceil((180 + level * 180) * factor), iron_ore: 3 + level * 2 };
+    if (level >= 2) cost.magic_dust = Math.ceil(level / 2);
+    if (level >= 5) cost.titan_ore = level - 3;
+    return cost;
+  }
+  const cost = { gold: Math.ceil((150 + level * 160) * factor), iron_ore: 2 + level * 2, enchanted_wood: 1 + level };
+  if (level >= 3) cost.titan_ore = Math.ceil((level - 2) / 2);
+  return cost;
+}
+function canPayCost(cost) {
+  if (state.player.gold < (cost.gold || 0)) return false;
+  for (const id in cost) {
+    if (id === 'gold') continue;
+    if ((state.player.materials[id] || 0) < cost[id]) return false;
+  }
+  return true;
+}
+function payCost(cost) {
+  if (!canPayCost(cost)) return false;
+  state.player.gold -= cost.gold || 0;
+  for (const id in cost) {
+    if (id === 'gold') continue;
+    state.player.materials[id] -= cost[id];
+    if (state.player.materials[id] <= 0) delete state.player.materials[id];
+  }
+  return true;
+}
+function costText(cost) {
+  return Object.entries(cost).map(([id, amount]) => id === 'gold' ? `${amount}💰` : `${MATERIALS[id]?.emoji || '📦'} ${amount} ${MATERIALS[id]?.name || id}`).join(' + ');
+}
+function forgeUpgrade(type) {
+  const p = state.player;
+  if (type === 'weapon' && !p.weapon) { showToast('Спочатку придбай зброю.'); return; }
+  const key = type === 'weapon' ? 'weaponUpgrade' : 'armorUpgrade';
+  if ((p[key] || 0) >= 10) { showToast('Досягнуто максимального рівня покращення.'); return; }
+  const cost = getForgeCost(type);
+  if (!payCost(cost)) { showToast('Не вистачає золота або матеріалів.'); return; }
+  p[key] = (p[key] || 0) + 1;
+  showToast(`⚒️ ${type==='weapon'?'Зброю':'Броню'} покращено до +${p[key]}!`, 'success');
+  save(); renderMain();
+}
+function craftArtifact(id) {
+  const item = MYTHIC_ITEMS[id];
+  if (!item || !item.cost || state.player.artifacts.includes(id)) return;
+  if (!payCost(item.cost)) { showToast('Для створення не вистачає ресурсів.'); return; }
+  state.player.artifacts.push(id);
+  if (!state.player.equippedArtifact) state.player.equippedArtifact = id;
+  showToast(`💠 Створено міфічний предмет: ${item.name}!`, 'achievement');
+  save(); renderMain();
+}
+function equipArtifact(id) {
+  if (!state.player.artifacts.includes(id) || !MYTHIC_ITEMS[id]) return;
+  state.player.equippedArtifact = id;
+  showToast(`✨ Екіпіровано: ${MYTHIC_ITEMS[id].name}`, 'success');
+  save(); renderMain();
+}
+function renderForge(main) {
+  const p = state.player;
+  const weaponCost = getForgeCost('weapon');
+  const armorCost = getForgeCost('armor');
+  const artifactList = p.artifacts.length ? p.artifacts.map(id => {
+    const a = MYTHIC_ITEMS[id];
+    return `<div class="item"><div class="info"><b>${a.emoji} ${esc(a.name)}</b><div class="small-text">${esc(a.desc)}</div></div>${p.equippedArtifact===id?'<span class="good">Екіпіровано</span>':`<button class="btn small grn" onclick="equipArtifact('${id}')">Одягнути</button>`}</div>`;
+  }).join('') : '<p class="small-text">Міфічних предметів поки немає. Створи перший!</p>';
+  let recipes = '';
+  for (const id in MYTHIC_ITEMS) {
+    const item = MYTHIC_ITEMS[id];
+    if (!item.cost || p.artifacts.includes(id)) continue;
+    const can = canPayCost(item.cost);
+    recipes += `<div class="card"><div class="card-title">${item.emoji} ${esc(item.name)}</div><div class="small-text">${esc(item.desc)}</div><div class="small-text">${costText(item.cost)}</div><button class="btn small ${can?'grn':''}" ${can?'':'disabled'} onclick="craftArtifact('${id}')">Створити</button></div>`;
+  }
+  main.innerHTML = `
+    <h2>⚒️ Кузня замку</h2>
+    <div class="card"><div class="card-title">Покращення зброї</div>
+      <div>Поточний рівень: <b>+${p.weaponUpgrade}/10</b></div>
+      <div class="small-text">Кожен рівень дає +3 атаки.</div>
+      <div class="small-text">Вартість: ${costText(weaponCost)}</div>
+      <button class="btn grn" onclick="forgeUpgrade('weapon')" ${!p.weapon||p.weaponUpgrade>=10||!canPayCost(weaponCost)?'disabled':''}>⚔️ Покращити зброю</button>
+    </div>
+    <div class="card"><div class="card-title">Покращення броні</div>
+      <div>Поточний рівень: <b>+${p.armorUpgrade}/10</b></div>
+      <div class="small-text">Кожен рівень дає +2 захисту.</div>
+      <div class="small-text">Вартість: ${costText(armorCost)}</div>
+      <button class="btn grn" onclick="forgeUpgrade('armor')" ${p.armorUpgrade>=10||!canPayCost(armorCost)?'disabled':''}>🛡️ Покращити броню</button>
+    </div>
+    <h3>💠 Міфічні реліквії</h3>${artifactList}
+    <h3>📜 Креслення міфічних предметів</h3>${recipes || '<p class="small-text">Усі доступні креслення вже використані.</p>'}
+    <button class="btn sec" onclick="openCastle()">⬅️ До замку</button>`;
+}
+
+// -------------------------- ВЛАСНИЙ ЗАМОК --------------------------
+function getBuildingCost(id) {
+  const b = EXPANSION_BUILDINGS[id];
+  const level = getBuildingLevel(id);
+  const cost = { gold: b.baseGold * (level + 1) };
+  for (const mat in b.materials) cost[mat] = b.materials[mat] + level * 2;
+  if (level >= 2 && id !== 'barracks') cost.magic_dust = (cost.magic_dust || 0) + level;
+  return cost;
+}
+function upgradeBuilding(id) {
+  const b = EXPANSION_BUILDINGS[id];
+  if (!b) return;
+  const level = getBuildingLevel(id);
+  if (level >= 5) { showToast('Цю споруду вже покращено до максимуму.'); return; }
+  const cost = getBuildingCost(id);
+  if (!payCost(cost)) { showToast('Не вистачає ресурсів для будівництва.'); return; }
+  state.castle.buildings[id] = level + 1;
+  if (id === 'academy') state.player.skillPoints = (state.player.skillPoints || 0) + 1;
+  state.player.hp = Math.min(getMaxHp(), state.player.hp + (id === 'barracks' ? 18 : 0));
+  state.player.mana = Math.min(getManaMax(), state.player.mana + (id === 'academy' ? 15 : 0));
+  showToast(`${b.emoji} ${b.name} покращено до ${level+1} рівня!`, 'success');
+  save(); renderMain();
+}
+function renderCastle(main) {
+  let cards = '';
+  for (const id in EXPANSION_BUILDINGS) {
+    const b = EXPANSION_BUILDINGS[id];
+    const level = getBuildingLevel(id);
+    const cost = getBuildingCost(id);
+    const maxed = level >= 5;
+    cards += `<div class="card">
+      <div class="loc-header"><div class="card-title">${b.emoji} ${esc(b.name)}</div><span class="region-badge">${level}/5</span></div>
+      <div class="bar"><div class="bar-fill xp-fill" style="width:${level*20}%"></div></div>
+      <div class="small-text">${esc(b.desc)}</div>
+      ${maxed ? '<div class="good">Максимальний рівень</div>' : `<div class="small-text">Наступний рівень: ${costText(cost)}</div>
+      <button class="btn small grn" onclick="upgradeBuilding('${id}')" ${canPayCost(cost)?'':'disabled'}>Покращити</button>`}
+    </div>`;
+  }
+  main.innerHTML = `
+    <h2>🏰 ${esc(state.castle.name)}</h2>
+    <div class="card center"><div style="font-size:48px">🏰</div>
+      <div>Твоя фортеця стає сильнішою разом із тобою.</div>
+      <div class="small-text">Будуй споруди, збирай матеріали в мандрах і відкривай постійні бонуси.</div>
+    </div>
+    ${cards}
+    <button class="btn warn" onclick="openForge()">⚒️ Увійти до кузні</button>
+    <button class="btn sec" onclick="backToLocation()">⬅️ Повернутися у світ</button>`;
+}
+
+// -------------------------- БОЙОВІ НАВИЧКИ --------------------------
+function upgradeSkill(id) {
+  const skill = getCurrentSkills().find(x => x.id === id);
+  if (!skill || state.player.level < skill.unlock) return;
+  const rank = getSkillRank(id);
+  if (rank >= 5) { showToast('Навичка вже максимального рівня.'); return; }
+  if (state.player.skillPoints <= 0) { showToast('Немає очок навичок.'); return; }
+  state.player.skillPoints--;
+  state.player.skillRanks[id] = rank + 1;
+  showToast(`✨ ${skill.name} покращено до ${rank+1} рівня!`, 'success');
+  save(); renderMain();
+}
+function renderSkills(main) {
+  const skills = getCurrentSkills();
+  let html = `<h2>✨ Бойові навички</h2>
+    <div class="card">Очки навичок: <b>${state.player.skillPoints}</b><br>Мана: <b>${state.player.mana}/${getManaMax()}</b><div class="small-text">Очки навичок нараховуються кожні 3 рівні. Академія замку дає додаткове очко за кожне покращення.</div></div>`;
+  for (const s of skills) {
+    const rank = getSkillRank(s.id);
+    const unlocked = state.player.level >= s.unlock;
+    html += `<div class="card" style="${unlocked?'':'opacity:.55'}">
+      <div class="card-title">${s.emoji} ${esc(s.name)} <span class="small-text">Рівень ${rank}/5</span></div>
+      <div>${esc(s.desc)}</div>
+      <div class="small-text">Відкривається на ${s.unlock} рівні · Вартість ${s.cost} мани · Відновлення ${s.cooldown} ход.</div>
+      ${unlocked ? (rank<5 ? `<button class="btn small grn" onclick="upgradeSkill('${s.id}')" ${state.player.skillPoints>0?'':'disabled'}>Покращити за 1 очко</button>` : '<span class="good">Максимальний рівень</span>') : '<span class="danger">🔒 Ще не відкрито</span>'}
+    </div>`;
+  }
+  html += `<button class="btn sec" onclick="openCharacter()">⬅️ До профілю</button>`;
+  main.innerHTML = html;
+}
+
+// -------------------------- АРЕНА --------------------------
+const CHALLENGE_ENEMIES = ['rat', 'snake', 'goblin', 'wolf', 'orc', 'troll', 'ogre', 'demon', 'alien'];
+const CHALLENGE_BOSSES = ['rat_king', 'goblin_chief', 'bandit_boss', 'orc_warlord', 'lich', 'scorpion_queen', 'fire_troll', 'swamp_hydra', 'shadow_lord', 'dragon'];
+function challengeEnemy(type, stage) {
+  const isBoss = type === 'arena' ? stage % 5 === 0 : stage % 10 === 0;
+  let baseId;
+  if (isBoss) baseId = CHALLENGE_BOSSES[(Math.ceil(stage / (type==='arena'?5:10)) - 1) % CHALLENGE_BOSSES.length];
+  else baseId = CHALLENGE_ENEMIES[Math.min(CHALLENGE_ENEMIES.length-1, Math.floor((stage-1)/3))];
+  const scale = (type === 'arena' ? 0.9 + stage * 0.13 : 0.85 + stage * 0.105) + state.player.level * 0.012 + state.ngPlus.level * 0.28;
+  return makeScaledEnemy(baseId, `${type}_stage_${stage}`, scale * (isBoss ? 1.22 : 1), isBoss ? 'Чемпіон' : (type==='arena'?'Боєць арени':'Вартовий вежі'));
+}
+function startArena() {
+  if (state.arena.active) { showToast('Ти вже береш участь в арені.'); return; }
+  const fee = 100;
+  if (state.player.gold < fee) { showToast(`Для входу потрібно ${fee} золота.`); return; }
+  state.player.gold -= fee;
+  state.arena.active = true;
+  state.arena.wave = 1;
+  state.arena.pending = false;
+  arenaFight();
+}
+function arenaFight() {
+  if (!state.arena.active) return;
+  const id = challengeEnemy('arena', state.arena.wave);
+  startModeCombat(id, 'arena');
+}
+function nextArenaWave() {
+  if (!state.arena.active || !state.arena.pending) return;
+  state.arena.wave++;
+  state.arena.pending = false;
+  arenaFight();
+}
+function leaveArena() {
+  state.arena.active = false;
+  state.arena.pending = false;
+  state.screen = 'location';
+  save(); renderMain();
+}
+function buyArenaReward(id) {
+  const offers = { iron: {cost:12, mat:'iron_ore', qty:5}, crystal:{cost:20,mat:'crystal_shard',qty:3}, core:{cost:45,mat:'ancient_core',qty:1} };
+  const o = offers[id];
+  if (!o || state.arena.tokens < o.cost) { showToast('Не вистачає жетонів арени.'); return; }
+  state.arena.tokens -= o.cost;
+  state.player.materials[o.mat] = (state.player.materials[o.mat] || 0) + o.qty;
+  save(); renderMain();
+}
+function renderArena(main) {
+  const a = state.arena;
+  const fightButton = a.active && a.pending ? `<button class="btn grn" onclick="nextArenaWave()">⚔️ Наступна хвиля (${a.wave+1})</button>` : (!a.active ? '<button class="btn grn" onclick="startArena()">🥊 Почати турнір (100💰)</button>' : '<p class="small-text">Триває бій...</p>');
+  main.innerHTML = `
+    <h2>🥊 Велика арена</h2>
+    <div class="card center"><div style="font-size:52px">🏟️</div>
+      <div class="card-title">Виживи у хвилях супротивників</div>
+      <div>Кожна п’ята хвиля завершується босом. За кожну перемогу ти отримуєш жетони арени.</div>
+    </div>
+    <div class="grid-stats"><div class="card">Поточна хвиля: <b>${a.active?a.wave:'—'}</b></div><div class="card">Рекорд: <b>${a.bestWave}</b></div><div class="card">Жетони: <b>${a.tokens}</b></div></div>
+    ${fightButton}
+    ${a.active?'<button class="btn sec" onclick="leaveArena()">Завершити участь</button>':''}
+    <h3>🎁 Крамниця арени</h3>
+    <div class="item"><div class="info">⛓️ Залізна руда ×5</div><button class="btn small grn" onclick="buyArenaReward('iron')">12 жетонів</button></div>
+    <div class="item"><div class="info">🔮 Кристальний уламок ×3</div><button class="btn small grn" onclick="buyArenaReward('crystal')">20 жетонів</button></div>
+    <div class="item"><div class="info">💠 Ядро прадавніх ×1</div><button class="btn small grn" onclick="buyArenaReward('core')">45 жетонів</button></div>
+    <button class="btn sec" onclick="backToLocation()">⬅️ Назад</button>`;
+}
+
+// -------------------------- НЕСКІНЧЕННА ВЕЖА --------------------------
+function startTower() {
+  if (state.tower.active) { showToast('Ти вже піднімаєшся вежею.'); return; }
+  state.tower.active = true;
+  state.tower.floor = 1;
+  state.tower.pending = false;
+  towerFight();
+}
+function towerFight() {
+  if (!state.tower.active) return;
+  const id = challengeEnemy('tower', state.tower.floor);
+  startModeCombat(id, 'tower');
+}
+function nextTowerFloor() {
+  if (!state.tower.active || !state.tower.pending) return;
+  state.tower.floor++;
+  state.tower.pending = false;
+  towerFight();
+}
+function leaveTower() {
+  state.tower.active = false;
+  state.tower.pending = false;
+  state.screen = 'location';
+  save(); renderMain();
+}
+function buyTowerReward() {
+  if (state.tower.shards < 50) { showToast('Потрібно 50 уламків вежі.'); return; }
+  state.tower.shards -= 50;
+  state.player.materials.ancient_core = (state.player.materials.ancient_core || 0) + 1;
+  showToast('💠 Придбано Ядро прадавніх!', 'success');
+  save(); renderMain();
+}
+function renderTower(main) {
+  const t = state.tower;
+  const fightButton = t.active && t.pending ? `<button class="btn grn" onclick="nextTowerFloor()">⬆️ На поверх ${t.floor+1}</button>` : (!t.active ? '<button class="btn grn" onclick="startTower()">🗼 Увійти до вежі</button>' : '<p class="small-text">Триває бій...</p>');
+  main.innerHTML = `
+    <h2>🗼 Нескінченна вежа</h2>
+    <div class="card center"><div style="font-size:52px">🗼</div>
+      <div class="card-title">Наскільки високо ти піднімешся?</div>
+      <div>Супротивники стають сильнішими з кожним поверхом. Кожен десятий поверх охороняє бос.</div>
+    </div>
+    <div class="card">Поточний поверх: <b>${t.active?t.floor:'—'}</b><br>Рекорд: <b>${t.bestFloor}</b><br>Уламки вежі: <b>${t.shards}</b></div>
+    ${fightButton}
+    ${t.active?'<button class="btn sec" onclick="leaveTower()">Завершити підйом</button>':''}
+    <button class="btn small grn" onclick="buyTowerReward()" ${t.shards>=50?'':'disabled'}>Обміняти 50 уламків на Ядро прадавніх</button>
+    <button class="btn sec" onclick="backToLocation()">⬅️ Назад</button>`;
+}
+
+// -------------------------- NEW GAME+ --------------------------
+function startNewGamePlus() {
+  const nextLevel = (state.ngPlus?.level || 0) + 1;
+  const previousClears = state.ngPlus?.clears || 0;
+  let kept = state.player.equippedArtifact || state.player.artifacts[0] || 'first_spark';
+  if (!MYTHIC_ITEMS[kept]) kept = 'first_spark';
+  newGame();
+  state.ngPlus.level = nextLevel;
+  state.ngPlus.clears = previousClears + 1;
+  state.player.artifacts = [kept];
+  state.player.equippedArtifact = kept;
+  state.player.gold = 150;
+  state.player.mana = getManaMax();
+  state.screen = 'classSelect';
+  state.victory = false;
+  showToast(`♾️ New Game+ ${nextLevel}! Збережено реліквію: ${MYTHIC_ITEMS[kept].name}.`, 'achievement');
+  save(); renderMain();
+}
+const _renderVictoryBase = renderVictory;
+renderVictory = function(main) {
+  _renderVictoryBase(main);
+  main.innerHTML += `
+    <div class="card center">
+      <div class="card-title">♾️ New Game+</div>
+      <div class="small-text">Почни нове проходження. Вороги стануть сильнішими, а одна міфічна реліквія залишиться з тобою.</div>
+      <div>Поточний цикл: ${state.ngPlus.level}</div>
+      <button class="btn warn" onclick="startNewGamePlus()">Почати New Game+</button>
+    </div>`;
+};
+
+// -------------------------- РЕНДЕР ІНТЕГРАЦІЯ --------------------------
+const _renderHudBase = renderHud;
+renderHud = function() {
+  _renderHudBase();
+  const hud = document.getElementById('hud');
+  if (hud && state?.player) {
+    hud.innerHTML += `<div class="stat">🔷 ${state.player.mana}/${getManaMax()}</div>`;
+    if (state.ngPlus?.level > 0) hud.innerHTML += `<div class="stat">♾️ NG+${state.ngPlus.level}</div>`;
+  }
+};
+const _renderCombatBase = renderCombat;
+renderCombat = function(main) {
+  _renderCombatBase(main);
+  const c = state.combat;
+  if (!c || c.status !== 'active') return;
+  const skills = getCurrentSkills();
+  let html = `<div class="card skill-panel"><div class="card-title">✨ Бойові навички · 🔷 ${state.player.mana}/${getManaMax()}</div>`;
+  for (const s of skills) {
+    const rank = getSkillRank(s.id);
+    const cd = c.skillCooldowns?.[s.id] || 0;
+    const unlocked = state.player.level >= s.unlock;
+    const cost = s.cost + (rank - 1) * 2;
+    const disabled = !unlocked || cd > 0 || state.player.mana < cost;
+    const label = !unlocked ? `Рівень ${s.unlock}` : cd > 0 ? `Відновлення ${cd}` : `${cost} мани`;
+    html += `<button class="btn small sec" onclick="useSkill('${s.id}')" ${disabled?'disabled':''}>${s.emoji} ${esc(s.name)} · ${label}</button>`;
+  }
+  html += `<div class="small-text">Мана відновлюється під час звичайних атак. Ранг навички посилює її ефект.</div></div>`;
+  main.innerHTML += html;
+};
+const _renderMainBase = renderMain;
+renderMain = function() {
+  // Бій має пріоритет над екраном випробування, у якому його було розпочато.
+  if (state && (state.victory || state.combat)) {
+    _renderMainBase();
+    return;
+  }
+  if (state && !state.victory) {
+    const main = document.getElementById('main');
+    if (state.screen === 'dungeon') { renderHud(); renderDungeon(main); return; }
+    if (state.screen === 'castle') { renderHud(); renderCastle(main); return; }
+    if (state.screen === 'forge') { renderHud(); renderForge(main); return; }
+    if (state.screen === 'skills') { renderHud(); renderSkills(main); return; }
+    if (state.screen === 'arena') { renderHud(); renderArena(main); return; }
+    if (state.screen === 'tower') { renderHud(); renderTower(main); return; }
+  }
+  _renderMainBase();
+};
+
+// Розширюємо класовий екран короткою підказкою щодо нового проходження.
+const _renderClassSelectBase = renderClassSelect;
+renderClassSelect = function(main) {
+  _renderClassSelectBase(main);
+  if (state.ngPlus?.level > 0) main.innerHTML += `<div class="card"><b>♾️ New Game+ ${state.ngPlus.level}</b><div class="small-text">Вороги посилені. Твоя міфічна реліквія збережена.</div></div>`;
+};
+
+// Додаткові стилі для нових екранів.
+const expansionStyle = document.createElement('style');
+expansionStyle.textContent = `
+  .expansion-nav { margin-top: 12px; }
+  .skill-panel { margin-top: 10px; }
+  .skill-panel .btn { margin: 3px 2px; }
+  .grid-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+  .grid-stats .card { text-align: center; padding: 8px 4px; margin: 3px 0; }
+  .good { color: #69f0ae; }
+  .danger { color: #ff6b6b; }
+`;
+document.head.appendChild(expansionStyle);
+
+// Гарантуємо коректну структуру після завантаження попереднього збереження.
+ensureExpansionState();
+
+
+// ============================================================
 // ІНІЦІАЛІЗАЦІЯ
 // ============================================================
 
